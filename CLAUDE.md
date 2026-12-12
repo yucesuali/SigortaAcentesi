@@ -118,3 +118,4 @@ docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı 
 - ✅ Adım 1 — GitHub hesabı, git kurulumu ve ilk commit
 - ✅ Adım 2 — Domain katmanı
 - ✅ Adım 3 — Data katmanı
+- ✅ Adım 4 — Business katmanı ve DevExpress ana form
