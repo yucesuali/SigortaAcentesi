@@ -114,3 +114,5 @@ LocalDB:
 ## Sıradaki işler
 
 docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı burada ✅ ile işaretle.
+
+- ✅ Adım 1 — GitHub hesabı, git kurulumu ve ilk commit
