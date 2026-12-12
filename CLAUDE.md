@@ -1,0 +1,116 @@
+﻿# Sigorta Acentesi Poliçe Takip Otomasyonu
+
+## Dil
+
+- Kullanıcıya her zaman **Türkçe** cevap ver: ara açıklamalar, ilerleme notları, özetler ve
+  commit mesajları dahil. Teknik terimler ve kod içindeki isimler olduğu gibi kalır.
+- Türkçe metinlerde Türkçe karakterleri (ç, ğ, ı, İ, ö, ş, ü) doğru kullan.
+
+Nesne Tabanlı Programlama dersi dönem projesi (bireysel).
+Geliştirici: Muhammed Ali Yücesu (250541065) — GitHub: yucesuali
+
+## GitHub hesabı (ÖNEMLİ)
+
+Bu bilgisayarda iki GitHub hesabı var: `bakibasbay` (başka bir öğrencinin, başka proje) ve `yucesuali` (bu proje).
+- Bu klasörde push, `gh repo create` veya GitHub işlemi yapmadan önce `gh auth status` ile aktif hesabı kontrol et.
+  Aktif hesap `yucesuali` değilse `gh auth switch -u yucesuali` ile geç; hesap ekli değilse kullanıcıdan
+  `gh auth login` ile giriş yapmasını iste.
+- Bu klasörün git kimliği: user.name "Muhammed Ali Yücesu", user.email "250541065@firat.edu.tr" (--global DEĞİL, sadece bu repo).
+- Remote adresi kullanıcı adını içerir: https://yucesuali@github.com/yucesuali/SigortaAcentesi.git
+  (Windows kimlik yöneticisi böylece doğru hesabı seçer.)
+- Commit atmadan önce `git config user.name` çıktısının "Muhammed Ali Yücesu" olduğunu doğrula.
+
+## Proje
+
+Bir sigorta acentesinin müşterilerini, temsilcilerini, poliçelerini (kasko, trafik, konut, sağlık),
+poliçe yenileme tarihlerini, hasar dosyalarını ve prim taksitlerini takip eden masaüstü uygulama.
+Öne çıkan özellik: yaklaşan yenilemelerin takibi ve yapay zeka desteği.
+
+## Teknoloji kararları (değiştirme)
+
+- C# / .NET 10, Windows Forms masaüstü uygulaması
+- Arayüzde **sadece DevExpress** bileşenleri (XtraForm, RibbonControl, GridControl, LayoutControl,
+  DXValidationProvider, ChartControl, TileControl, LookUpEdit, DateEdit, SpinEdit)
+- Veritabanı: **SQL Server LocalDB** + Entity Framework Core 10 (Code First). EF Core paketleri `10.*`
+  sürümünde kalır (11.x .NET 11 ister, derlenmez).
+- Bağlantı dizesi ve API anahtarı `appsettings.json` içinde, bu dosya .gitignore'da. Veritabanı adı
+  `SigortaAcentesiDb` (aynı bilgisayardaki başka projelerle karışmasın).
+- Yapay zeka: Google Gemini, OpenAI uyumlu uç nokta, model `gemini-3.5-flash-lite`
+
+## Mimari: 4 katman, bağımlılık tek yöne akar
+
+UI -> Business -> Data -> Domain
+
+- `SigortaAcentesi.Domain`   : varlık sınıfları, interface'ler, enum'lar, exception'lar. Başka projeye referans vermez.
+- `SigortaAcentesi.Data`     : DbContext, EF Core yapılandırması, Migrations, repository'ler, örnek veri
+- `SigortaAcentesi.Business` : servisler, iş kuralları, yapay zeka servisi
+- `SigortaAcentesi.UI`       : DevExpress formları. İçinde iş mantığı veya SQL OLMAZ.
+
+## Veri modeli (5 tablo)
+
+- `Musteriler`  : Ad, Soyad, TcKimlikNo (11 hane), Telefon, Eposta, DogumTarihi, Il, Adres
+- `Temsilciler` : Ad, Soyad, Telefon, Eposta, KomisyonOrani, IseBaslamaTarihi, AktifMi
+- `Policeler`   : TPH, discriminator `PoliceTipi`. Ortak: PoliceNo (benzersiz), BaslangicTarihi,
+                  BitisTarihi, Prim, Durum (Aktif/Iptal), MusteriId, TemsilciId + türe özgü alanlar
+- `Hasarlar`    : PoliceId, HasarTarihi, Aciklama, TalepEdilenTutar, OdenenTutar, Durum (Inceleniyor/Onaylandi/Reddedildi)
+- `Taksitler`   : PoliceId, TaksitNo, VadeTarihi, Tutar, OdendiMi, OdemeTarihi
+
+İlişkiler: Musteri 1-N Police, Temsilci 1-N Police, Police 1-N Hasar, Police 1-N Taksit.
+Poliçesi olan müşteri/temsilci silinemez (Restrict); poliçe silinince hasar ve taksitleri de silinir (Cascade).
+
+## OOP zorunlulukları — bunlar puanlanıyor, kaldırma
+
+Bu bir OOP dersi projesi. Aşağıdakiler kodda **görünür** olmak zorunda:
+
+1. **Soyut sınıf + kalıtım**: `Police` soyut sınıfı -> `KaskoPolice`, `TrafikPolice`, `KonutPolice`, `SaglikPolice`
+2. **Çok biçimlilik**: her alt sınıf `PrimHesapla()` ve `OzetBilgi()` metodunu kendi kuralıyla uygular
+   - Kasko: araç değeri × oran, araç yaşı arttıkça oran artar
+   - Trafik: taban prim × hasarsızlık kademesi katsayısı (kademe 0-7)
+   - Konut: bina değeri × oran, 30 yaşından eski binada artış
+   - Sağlık: taban prim × sigortalının yaş katsayısı, kapsam türüne göre çarpan
+3. **İkinci hiyerarşi**: `Kisi` soyut sınıfı -> `Musteri`, `Temsilci`
+4. **Arayüz**: `IRaporlanabilir`, `IYapayZekaServisi`, `IRepository<T>`
+5. **Generic yapı**: `IRepository<T>`, `EfRepository<T>`, generic temel servis
+6. **Kapsülleme**: property setter'larında doğrulama (TC 11 hane, prim > 0, bitiş > başlangıç vb.),
+   geçersiz veri atanamaz, özel exception fırlatılır
+7. **Koleksiyonlar**: `List<T>`, `Dictionary<,>`, `IEnumerable<T>`
+8. **İstisna yönetimi**: soyut temel exception'dan türeyen özel exception'lar + servis ve UI'da try/catch
+9. Hesaplanan özellikler domain'de: `KalanGun`, `YenilemeDurumu` (Aktif / Yaklasiyor ≤30 gün / SuresiDoldu)
+
+EF Core'da `Police` hiyerarşisi **TPH** ile tek tabloya, `PoliceTipi` discriminator kolonuyla eşlenir.
+
+## Kodlama kuralları
+
+- Sınıf, property ve metot isimleri Türkçe, ASCII harflerle: `Police`, `BitisTarihi`, `PrimHesapla()`
+- Türkçe karakter sadece string ve yorumlarda
+- Dosya başına bir sınıf, dosya adı sınıf adıyla aynı
+- Asenkron metotlar `Async` ile biter ve `Task` döner
+- Her dosya UTF-8 BOM ile kaydedilir
+
+## Yasaklar
+
+- Standart WinForms kontrolü kullanma (Button, DataGridView, TextBox) — DevExpress karşılığını kullan
+- UI katmanında SQL veya DbContext kullanma, servis üzerinden geç
+- API anahtarını, bağlantı dizesini koda gömme; appsettings.json'u asla commit etme
+- `Console.WriteLine` bırakma
+- Başka bir projenin klasöründen dosya kopyalama; bu projenin kodu bu projede yazılır
+
+## Çalışma şekli
+
+Her anlamlı adımdan sonra `dotnet build` ile derle, uygulamayı çalıştırıp kontrol et,
+sonra tek bir commit at. Commit mesajı Türkçe ve açıklayıcı olsun.
+Commit mesajlarına ve PR açıklamalarına **hiçbir** Claude imzası ekleme: "Co-Authored-By: Claude ...",
+"Generated with Claude Code", "🤖" satırı veya benzeri olmasın. Mesaj sadece yapılan değişikliği anlatsın.
+Her commit'ten sonra `git log -1 --format=%B` ile mesajda böyle bir satır kalmadığını kontrol et.
+
+LocalDB:
+- Test için açtığın programları düzgün kapat; işlem öldürme (kill, Stop-Process, taskkill) kullanma.
+  LocalDB'nin sqlservr.exe süreci o programın altında açılır, öldürülürse örnek kilitli kalır.
+- Bağlantı hatasında (0x89c5010a vb.) önce kullanıcıdan Terminal'de `sqllocaldb start MSSQLLocalDB`
+  çalıştırmasını iste; olmazsa bilgisayarı yeniden başlatmasını öner.
+- Uygulama açılışta LocalDB'ye bağlanamazsa `sqllocaldb start MSSQLLocalDB` çalıştırıp bir kez daha
+  denesin (LocalDbBaslatici sınıfı).
+
+## Sıradaki işler
+
+docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı burada ✅ ile işaretle.

@@ -1,0 +1,35 @@
+## Visual Studio / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Derleme ve paket
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+packages/
+*.nupkg
+
+## Gizli bilgiler - ASLA commit edilmeyecek
+appsettings.json
+appsettings.*.json
+!appsettings.ornek.json
+secrets.json
+*.env
+
+## Veritabani dosyalari
+*.mdf
+*.ldf
+*.db
+*.db-shm
+*.db-wal
+
+## Isletim sistemi
+Thumbs.db
+desktop.ini
+.DS_Store
