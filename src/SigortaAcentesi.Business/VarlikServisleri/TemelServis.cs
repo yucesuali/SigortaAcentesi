@@ -45,6 +45,12 @@ public abstract class TemelServis<T> where T : Varlik
         await Repository.SilAsync(id);
     }
 
+    /// <summary>
+    /// Kaydı silmeden yalnızca silme kurallarını denetler. Arayüz, kullanıcıya "silinsin mi?" diye
+    /// sormadan önce bunu çağırır; silinemeyecek kayıt için IsKuraliException fırlatılır.
+    /// </summary>
+    public Task SilmeyiDenetleAsync(int id) => SilmedenOnceKontrolAsync(id);
+
     /// <summary>Kaydetmeden önce çağrılır. Kural ihlalinde exception fırlatmalıdır.</summary>
     protected virtual Task DogrulaAsync(T varlik, bool yeniKayit) => Task.CompletedTask;
 

@@ -24,6 +24,9 @@ public static class Simgeler
     public const string Yenile = "svgimages/icon%20builder/actions_refresh.svg";
     public const string Excel = "svgimages/export/exporttoxlsx.svg";
     public const string Yakinda = "svgimages/icon%20builder/actions_clock.svg";
+    public const string Detay = "svgimages/business%20objects/bo_mydetails.svg";
+    public const string KartGorunumu = "svgimages/layout/flowlayout.svg";
+    public const string ListeGorunumu = "svgimages/icon%20builder/actions_list.svg";
 
     public const string Kasko = "svgimages/icon%20builder/travel_car.svg";
     public const string Trafik = "svgimages/icon%20builder/travel_handwheel.svg";

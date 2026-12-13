@@ -6,6 +6,7 @@ using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Fabrikalar;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
+using SigortaAcentesi.UI.Bilesenler;
 
 namespace SigortaAcentesi.UI.Sihirbaz;
 
@@ -30,25 +31,25 @@ public class PoliceTuruAdimi : SihirbazAdimi
     private readonly LayoutControlItem _ipucuOgesi;
 
     // Kasko
-    private readonly TextEdit _kaskoPlaka = MetinKutusu(12, buyukHarf: true);
-    private readonly TextEdit _markaModel = MetinKutusu(60);
-    private readonly SpinEdit _modelYili = TamSayiKutusu(1950, DateTime.Today.Year + 1);
-    private readonly SpinEdit _aracDegeri = ParaKutusu();
+    private readonly TextEdit _kaskoPlaka = Editorler.MetinKutusu(12, buyukHarf: true);
+    private readonly TextEdit _markaModel = Editorler.MetinKutusu(60);
+    private readonly SpinEdit _modelYili = Editorler.TamSayiKutusu(1950, DateTime.Today.Year + 1);
+    private readonly SpinEdit _aracDegeri = Editorler.ParaKutusu();
 
     // Trafik
-    private readonly TextEdit _trafikPlaka = MetinKutusu(12, buyukHarf: true);
-    private readonly ImageComboBoxEdit _aracTipi = SecimKutusu<AracTipi>();
-    private readonly SpinEdit _kademe = TamSayiKutusu(TrafikPolice.EnDusukKademe, TrafikPolice.EnYuksekKademe);
+    private readonly TextEdit _trafikPlaka = Editorler.MetinKutusu(12, buyukHarf: true);
+    private readonly ImageComboBoxEdit _aracTipi = Editorler.SecimKutusu<AracTipi>();
+    private readonly SpinEdit _kademe = Editorler.TamSayiKutusu(TrafikPolice.EnDusukKademe, TrafikPolice.EnYuksekKademe);
 
     // Konut
     private readonly MemoEdit _adres = new();
-    private readonly SpinEdit _metrekare = TamSayiKutusu(10, 10_000);
-    private readonly SpinEdit _yapiYili = TamSayiKutusu(1900, DateTime.Today.Year);
-    private readonly SpinEdit _binaDegeri = ParaKutusu();
+    private readonly SpinEdit _metrekare = Editorler.TamSayiKutusu(10, 10_000);
+    private readonly SpinEdit _yapiYili = Editorler.TamSayiKutusu(1900, DateTime.Today.Year);
+    private readonly SpinEdit _binaDegeri = Editorler.ParaKutusu();
 
     // Sağlık
-    private readonly SpinEdit _sigortaliYasi = TamSayiKutusu(0, 100);
-    private readonly ImageComboBoxEdit _kapsam = SecimKutusu<KapsamTuru>();
+    private readonly SpinEdit _sigortaliYasi = Editorler.TamSayiKutusu(0, 100);
+    private readonly ImageComboBoxEdit _kapsam = Editorler.SecimKutusu<KapsamTuru>();
 
     public PoliceTuruAdimi()
         : base("Poliçe Türü", "Türü seçin ve türe özgü bilgileri girin.")
@@ -138,22 +139,22 @@ public class PoliceTuruAdimi : SihirbazAdimi
             case KaskoPolice kasko:
                 kasko.Plaka = _kaskoPlaka.Text;
                 kasko.MarkaModel = _markaModel.Text;
-                kasko.ModelYili = TamSayi(_modelYili);
-                kasko.AracDegeri = Para(_aracDegeri);
+                kasko.ModelYili = Editorler.TamSayi(_modelYili);
+                kasko.AracDegeri = Editorler.Para(_aracDegeri);
                 break;
             case TrafikPolice trafik:
                 trafik.Plaka = _trafikPlaka.Text;
                 trafik.AracTipi = (AracTipi)_aracTipi.EditValue;
-                trafik.HasarsizlikKademesi = TamSayi(_kademe);
+                trafik.HasarsizlikKademesi = Editorler.TamSayi(_kademe);
                 break;
             case KonutPolice konut:
                 konut.Adres = _adres.Text;
-                konut.Metrekare = TamSayi(_metrekare);
-                konut.YapiYili = TamSayi(_yapiYili);
-                konut.BinaDegeri = Para(_binaDegeri);
+                konut.Metrekare = Editorler.TamSayi(_metrekare);
+                konut.YapiYili = Editorler.TamSayi(_yapiYili);
+                konut.BinaDegeri = Editorler.Para(_binaDegeri);
                 break;
             case SaglikPolice saglik:
-                saglik.SigortaliYasi = TamSayi(_sigortaliYasi);
+                saglik.SigortaliYasi = Editorler.TamSayi(_sigortaliYasi);
                 saglik.KapsamTuru = (KapsamTuru)_kapsam.EditValue;
                 break;
             default:

@@ -6,6 +6,7 @@ using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
+using SigortaAcentesi.UI.Bilesenler;
 
 namespace SigortaAcentesi.UI.Sihirbaz;
 
@@ -15,10 +16,10 @@ namespace SigortaAcentesi.UI.Sihirbaz;
 /// </summary>
 public class DonemPrimAdimi : SihirbazAdimi
 {
-    private readonly TextEdit _policeNo = MetinKutusu(20, buyukHarf: true);
-    private readonly DateEdit _baslangic = TarihKutusu();
-    private readonly DateEdit _bitis = TarihKutusu();
-    private readonly SpinEdit _prim = ParaKutusu();
+    private readonly TextEdit _policeNo = Editorler.MetinKutusu(20, buyukHarf: true);
+    private readonly DateEdit _baslangic = Editorler.TarihKutusu();
+    private readonly DateEdit _bitis = Editorler.TarihKutusu();
+    private readonly SpinEdit _prim = Editorler.ParaKutusu();
     private readonly SimpleButton _primiHesapla = new() { Text = "Primi Hesapla" };
     private readonly LabelControl _ozet = new();
     private bool _dolduruluyor;
@@ -38,7 +39,7 @@ public class DonemPrimAdimi : SihirbazAdimi
         // Poliçeler genelde bir yıllıktır: başlangıç seçilince bitiş bir yıl sonrasına ayarlanır.
         _baslangic.EditValueChanged += (_, _) =>
         {
-            if (!_dolduruluyor && Tarih(_baslangic) is DateTime baslangic)
+            if (!_dolduruluyor && Editorler.Tarih(_baslangic) is DateTime baslangic)
             {
                 _bitis.EditValue = baslangic.AddYears(1);
             }
@@ -88,18 +89,18 @@ public class DonemPrimAdimi : SihirbazAdimi
     {
         police.PoliceNo = _policeNo.Text;
 
-        if (Tarih(_baslangic) is not DateTime baslangic)
+        if (Editorler.Tarih(_baslangic) is not DateTime baslangic)
         {
             throw new GecersizVeriException(nameof(Police.BaslangicTarihi), "Başlangıç tarihi girilmelidir.");
         }
 
-        if (Tarih(_bitis) is not DateTime bitis)
+        if (Editorler.Tarih(_bitis) is not DateTime bitis)
         {
             throw new GecersizVeriException(nameof(Police.BitisTarihi), "Bitiş tarihi girilmelidir.");
         }
 
         police.DonemBelirle(baslangic, bitis);
-        police.Prim = Para(_prim);
+        police.Prim = Editorler.Para(_prim);
     }
 
     public override void PolicedenDoldur(Police police)

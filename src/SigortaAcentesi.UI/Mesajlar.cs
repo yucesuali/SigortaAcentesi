@@ -26,6 +26,10 @@ public static class Mesajlar
     public static void Bilgi(IWin32Window? sahip, string mesaj) =>
         XtraMessageBox.Show(sahip, mesaj, "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
+    /// <summary>Bir iş kuralı işlemi engellediğinde (örnek: poliçesi olan müşteri silinemez) gösterilir.</summary>
+    public static void IsKurali(IWin32Window? sahip, string mesaj, string baslik) =>
+        XtraMessageBox.Show(sahip, mesaj, baslik, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+
     public static void Uyari(IWin32Window? sahip, string mesaj) =>
         XtraMessageBox.Show(sahip, mesaj, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 

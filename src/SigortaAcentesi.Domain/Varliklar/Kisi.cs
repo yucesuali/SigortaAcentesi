@@ -84,6 +84,24 @@ public abstract class Kisi : Varlik, IRaporlanabilir
 
     public string TamAd => $"{Ad} {Soyad}";
 
+    /// <summary>Ad ve soyadın ilk harfleri (örnek: "Ayşe Yıldız" -> "AY"); kart görünümündeki yuvarlakta kullanılır.</summary>
+    public string BasHarfler
+    {
+        get
+        {
+            var tr = new System.Globalization.CultureInfo("tr-TR");
+            string ad = Ad.Length > 0 ? Ad[..1] : string.Empty;
+            string soyad = Soyad.Length > 0 ? Soyad[..1] : string.Empty;
+            return (ad + soyad).ToUpper(tr);
+        }
+    }
+
+    /// <summary>Telefonun okunaklı biçimi (örnek: 0532 123 45 67).</summary>
+    public string TelefonBicimli =>
+        Telefon.Length == 11
+            ? $"{Telefon[..4]} {Telefon[4..7]} {Telefon[7..9]} {Telefon[9..]}"
+            : Telefon;
+
     /// <summary>Kişinin sistemdeki rolü ("Müşteri", "Temsilci").</summary>
     public abstract string Rol { get; }
 

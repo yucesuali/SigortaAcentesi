@@ -1,4 +1,5 @@
 ﻿using SigortaAcentesi.Domain.Arayuzler;
+using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Varliklar;
 
@@ -22,6 +23,20 @@ public class MusteriServisi : TemelServis<Musteri>
             throw new GecersizVeriException(nameof(Musteri.TcKimlikNo), "Bu TC kimlik numarasıyla kayıtlı başka bir müşteri var.");
         }
     }
+
+    /// <summary>Müşteri Id -> aktif (iptal edilmemiş ve süresi dolmamış) poliçe sayısı. Poliçesi olmayan müşteri sözlükte yer almaz.</summary>
+    public async Task<Dictionary<int, int>> AktifPoliceSayilariAsync()
+    {
+        List<Police> aktifler = await _policeRepository.BulAsync(
+            p => p.Durum == PoliceDurumu.Aktif && p.BitisTarihi >= DateTime.Today);
+        return aktifler.GroupBy(p => p.MusteriId).ToDictionary(g => g.Key, g => g.Count());
+    }
+
+    /// <summary>Müşterinin tüm poliçeleri (temsilci, hasar ve taksit bilgileriyle), en yeni başlangıç önce.</summary>
+    public async Task<List<Police>> PoliceleriniGetirAsync(int musteriId) =>
+        (await _policeRepository.BulAsync(p => p.MusteriId == musteriId))
+            .OrderByDescending(p => p.BaslangicTarihi)
+            .ToList();
 
     /// <summary>İş kuralı: poliçesi olan müşteri silinemez.</summary>
     protected override async Task SilmedenOnceKontrolAsync(int id)

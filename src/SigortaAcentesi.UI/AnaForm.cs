@@ -47,8 +47,8 @@ public class AnaForm : FluentDesignForm
         SayfaEkle("Özet", Simgeler.Ozet, new YakindaSayfasi("Özet", Simgeler.Ozet));
         AccordionControlElement policeOgesi = SayfaEkle("Poliçeler", Simgeler.Policeler, new PoliceSayfasi(servisler));
         SayfaEkle("Yenileme Takvimi", Simgeler.Takvim, new YakindaSayfasi("Yenileme Takvimi", Simgeler.Takvim));
-        SayfaEkle("Müşteriler", Simgeler.Musteriler, new YakindaSayfasi("Müşteriler", Simgeler.Musteriler));
-        SayfaEkle("Temsilciler", Simgeler.Temsilciler, new YakindaSayfasi("Temsilciler", Simgeler.Temsilciler));
+        SayfaEkle("Müşteriler", Simgeler.Musteriler, new MusteriSayfasi(servisler));
+        SayfaEkle("Temsilciler", Simgeler.Temsilciler, new TemsilciSayfasi(servisler));
         SayfaEkle("Hasar Dosyaları", Simgeler.Hasarlar, new YakindaSayfasi("Hasar Dosyaları", Simgeler.Hasarlar));
 
         // Dock sırası önemli: içerik kalan alanı doldurur, menü solda, başlık en üstte.

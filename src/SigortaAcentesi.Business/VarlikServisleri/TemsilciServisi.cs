@@ -1,4 +1,6 @@
-﻿using SigortaAcentesi.Domain.Arayuzler;
+﻿using SigortaAcentesi.Business.Raporlar;
+using SigortaAcentesi.Domain.Arayuzler;
+using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Varliklar;
 
@@ -12,6 +14,22 @@ public class TemsilciServisi : TemelServis<Temsilci>
         : base(repository, "Temsilci")
     {
         _policeRepository = policeRepository;
+    }
+
+    /// <summary>
+    /// Temsilci Id -> üretim özeti. İptal edilen poliçeler sayılmaz; prim toplamına yalnızca
+    /// başlangıç tarihi verilen yıl içinde olan poliçeler girer.
+    /// </summary>
+    public async Task<Dictionary<int, TemsilciUretimi>> UretimBilgileriAsync(int yil)
+    {
+        List<Police> gecerliler = await _policeRepository.BulAsync(p => p.Durum == PoliceDurumu.Aktif);
+        return gecerliler
+            .GroupBy(p => p.TemsilciId)
+            .ToDictionary(
+                g => g.Key,
+                g => new TemsilciUretimi(
+                    g.Count(),
+                    g.Where(p => p.BaslangicTarihi.Year == yil).Sum(p => p.Prim)));
     }
 
     /// <summary>İş kuralı: poliçesi olan temsilci silinemez.</summary>

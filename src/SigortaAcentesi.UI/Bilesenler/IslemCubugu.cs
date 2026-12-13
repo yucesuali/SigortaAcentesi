@@ -54,4 +54,32 @@ public class IslemCubugu : PanelControl
         _dugmeAlani.Controls.Add(dugme);
         return dugme;
     }
+
+    /// <summary>
+    /// Aynı gruptaki düğmelerden yalnızca birinin basılı kalabildiği seçim düğmesi
+    /// (örnek: Kart / Liste görünüm geçişi). Grubun ilk düğmesinin solunda boşluk bırakılır.
+    /// </summary>
+    public CheckButton SecimDugmesiEkle(string metin, string simge, int grup, bool grubunIlki, Action secildi)
+    {
+        var dugme = new CheckButton
+        {
+            Text = metin,
+            Height = 34,
+            GroupIndex = grup,
+            Margin = new Padding(grubunIlki ? 18 : 0, 0, 0, 0)
+        };
+        dugme.ImageOptions.SvgImage = Simgeler.Getir(simge);
+        dugme.ImageOptions.SvgImageSize = new Size(20, 20);
+        dugme.ImageOptions.ImageToTextAlignment = ImageAlignToText.LeftCenter;
+        dugme.Width = dugme.CalcBestSize().Width + 16;
+        dugme.CheckedChanged += (_, _) =>
+        {
+            if (dugme.Checked)
+            {
+                secildi();
+            }
+        };
+        _dugmeAlani.Controls.Add(dugme);
+        return dugme;
+    }
 }

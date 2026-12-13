@@ -5,6 +5,7 @@ using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Fabrikalar;
 using SigortaAcentesi.Domain.Varliklar;
+using SigortaAcentesi.UI.Bilesenler;
 
 namespace SigortaAcentesi.UI.Sihirbaz;
 
@@ -337,18 +338,12 @@ public class PoliceSihirbazi : XtraForm
 
     private void DugmeleriKur(out PanelControl panel)
     {
-        panel = new PanelControl
-        {
-            Dock = DockStyle.Bottom,
-            Height = 56,
-            BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder,
-            Padding = new Padding(12, 10, 12, 10)
-        };
+        panel = Editorler.DugmePaneli();
 
-        Dugme(_iptal, "Vazgeç", Simgeler.Iptal, DockStyle.Left, (_, _) => Close());
-        Dugme(_kaydet, "Kaydet", Simgeler.Kaydet, DockStyle.Right, async (_, _) => await KaydetAsync());
-        Dugme(_ileri, "İleri", Simgeler.Ileri, DockStyle.Right, (_, _) => Ileri());
-        Dugme(_geri, "Geri", Simgeler.Geri, DockStyle.Right, (_, _) => AdimaGit(_aktifAdim - 1));
+        Editorler.Dugme(_iptal, "Vazgeç", Simgeler.Iptal, DockStyle.Left, (_, _) => Close());
+        Editorler.Dugme(_kaydet, "Kaydet", Simgeler.Kaydet, DockStyle.Right, async (_, _) => await KaydetAsync());
+        Editorler.Dugme(_ileri, "İleri", Simgeler.Ileri, DockStyle.Right, (_, _) => Ileri());
+        Editorler.Dugme(_geri, "Geri", Simgeler.Geri, DockStyle.Right, (_, _) => AdimaGit(_aktifAdim - 1));
 
         _ileri.ImageOptions.ImageToTextAlignment = DevExpress.XtraEditors.ImageAlignToText.RightCenter;
         _iptal.DialogResult = DialogResult.Cancel;
@@ -360,15 +355,5 @@ public class PoliceSihirbazi : XtraForm
         panel.Controls.Add(new PanelControl { Dock = DockStyle.Right, Width = 8, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder });
         panel.Controls.Add(_ileri);
         panel.Controls.Add(_kaydet);
-    }
-
-    private static void Dugme(SimpleButton dugme, string metin, string simge, DockStyle konum, EventHandler tiklandi)
-    {
-        dugme.Text = metin;
-        dugme.Dock = konum;
-        dugme.Width = 120;
-        dugme.ImageOptions.SvgImage = Simgeler.Getir(simge);
-        dugme.ImageOptions.SvgImageSize = new Size(18, 18);
-        dugme.Click += tiklandi;
     }
 }
