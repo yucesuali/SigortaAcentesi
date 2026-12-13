@@ -36,5 +36,11 @@ public static class Simgeler
     public const string Iptal = "svgimages/icon%20builder/actions_remove.svg";
     public const string Hesapla = "svgimages/icon%20builder/business_calculator.svg";
 
+    // Poliçe satırı durum ikonları (yeşil / sarı / kırmızı / gri; renkler temanın paletinden gelir).
+    public const string DurumAktif = "svgimages/xaf/state_validation_valid.svg";
+    public const string DurumYaklasiyor = "svgimages/xaf/state_validation_warning.svg";
+    public const string DurumSuresiDoldu = "svgimages/xaf/state_validation_invalid.svg";
+    public const string DurumIptal = "svgimages/xaf/state_validation_skipped.svg";
+
     public static SvgImage Getir(string yol) => ImageResourceCache.Default.GetSvgImage(yol);
 }

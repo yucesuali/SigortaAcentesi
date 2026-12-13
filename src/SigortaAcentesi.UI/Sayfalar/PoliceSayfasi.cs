@@ -1,12 +1,16 @@
 ﻿using System.Diagnostics;
 using System.IO;
 using DevExpress.Data;
+using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Base;
 using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using SigortaAcentesi.Business;
 using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Varliklar;
@@ -18,12 +22,24 @@ namespace SigortaAcentesi.UI.Sayfalar;
 
 /// <summary>
 /// Poliçe listesi: türe göre gruplu, grup satırında poliçe sayısı ve toplam prim,
-/// kalan gün renkli veri çubuğuyla gösterilir. Veriye yalnızca Servisler üzerinden erişir.
+/// kalan gün renkli veri çubuğuyla gösterilir. Satırlar yenileme durumuna göre renklenir
+/// (süresi dolmuş kırmızı, 30 gün içinde bitecek turuncu, iptal gri ve üstü çizili) ve
+/// solunda durum ikonu bulunur. Veriye yalnızca Servisler üzerinden erişir.
 /// </summary>
 public class PoliceSayfasi : TemelSayfa
 {
     private const string OzetAlani = "Ozet";
     private const string DurumAlani = "DurumMetni";
+    private const string SatirDurumuAlani = "SatirDurumu";
+
+    // Satırın solundaki durum ikonları.
+    private static readonly Dictionary<PoliceSatirDurumu, string> DurumSimgeleri = new()
+    {
+        [PoliceSatirDurumu.Aktif] = Simgeler.DurumAktif,
+        [PoliceSatirDurumu.Yaklasiyor] = Simgeler.DurumYaklasiyor,
+        [PoliceSatirDurumu.SuresiDoldu] = Simgeler.DurumSuresiDoldu,
+        [PoliceSatirDurumu.Iptal] = Simgeler.DurumIptal
+    };
 
     // Veri çubuğunun ölçeği: süresi 30 gün önce dolmuştan 6 ay sonrasına kadar.
     // 6 aydan uzun süresi olan poliçeler tam çubukla gösterilir (acil değil).
@@ -100,6 +116,7 @@ public class PoliceSayfasi : TemelSayfa
             }
         };
 
+        GridColumn durumIkonu = DurumIkonuKolonunuEkle();
         GridColumn policeNo = Kolon(nameof(Police.PoliceNo), "Poliçe No", 110);
         GridColumn tur = Kolon(nameof(Police.TurAdi), "Tür", 70);
         Kolon($"{nameof(Police.Musteri)}.{nameof(Musteri.TamAd)}", "Müşteri", 140);
@@ -124,6 +141,7 @@ public class PoliceSayfasi : TemelSayfa
         prim.Summary.Add(SummaryItemType.Sum, prim.FieldName, "{0:n2} ₺");
 
         KalanGunCubugunuEkle(kalanGun);
+        SatirRenkleriniEkle(durumIkonu);
 
         // Özet ve Durum veritabanı alanı değil; her satır için poliçe nesnesinden hesaplanır.
         // OzetBilgi() çok biçimlidir: her poliçe türü kendi özetini yazar.
@@ -138,9 +156,107 @@ public class PoliceSayfasi : TemelSayfa
             {
                 OzetAlani => police.OzetBilgi(),
                 DurumAlani => police.Durum == PoliceDurumu.Iptal ? police.Durum.Metin() : police.YenilemeDurumu.Metin(),
+                SatirDurumuAlani => SatirDurumu(police),
                 _ => null
             };
         };
+    }
+
+    /// <summary>İptal edilmiş poliçe, yenileme durumundan bağımsız olarak "İptal" sayılır.</summary>
+    private static PoliceSatirDurumu SatirDurumu(Police police) =>
+        police.Durum == PoliceDurumu.Iptal
+            ? PoliceSatirDurumu.Iptal
+            : police.YenilemeDurumu switch
+            {
+                YenilemeDurumu.SuresiDoldu => PoliceSatirDurumu.SuresiDoldu,
+                YenilemeDurumu.Yaklasiyor => PoliceSatirDurumu.Yaklasiyor,
+                _ => PoliceSatirDurumu.Aktif
+            };
+
+    /// <summary>
+    /// Satırın en solunda, yatay kaydırmada da yerinde kalan dar bir ikon sütunu (ImageComboBox + SVG).
+    /// İkonun üzerine gelince durumun adı ipucu olarak görünür; otomatik filtre satırından duruma göre süzülebilir.
+    /// </summary>
+    private GridColumn DurumIkonuKolonunuEkle()
+    {
+        var simgeler = new SvgImageCollection { ImageSize = new Size(16, 16) };
+        var ikonEditoru = new RepositoryItemImageComboBox
+        {
+            SmallImages = simgeler,
+            GlyphAlignment = HorzAlignment.Center
+        };
+
+        foreach ((PoliceSatirDurumu durum, string simge) in DurumSimgeleri)
+        {
+            simgeler.Add(durum.ToString(), Simgeler.Getir(simge));
+            ikonEditoru.Items.Add(new ImageComboBoxItem(durum.Metin(), durum, simgeler.Count - 1));
+        }
+
+        _grid.RepositoryItems.Add(ikonEditoru);
+
+        GridColumn kolon = Kolon(SatirDurumuAlani, "Durum", 36, UnboundColumnType.Object);
+        kolon.ColumnEdit = ikonEditoru;
+        kolon.Fixed = FixedStyle.Left;
+        kolon.ToolTip = "Poliçe durumu";
+        kolon.OptionsColumn.ShowCaption = false;
+        kolon.OptionsColumn.AllowSize = false;
+        kolon.OptionsColumn.FixedWidth = true;
+        kolon.OptionsColumn.AllowGroup = DefaultBoolean.False;
+
+        var ipucu = new ToolTipController();
+        _grid.ToolTipController = ipucu;
+        ipucu.GetActiveObjectInfo += (_, e) =>
+        {
+            if (e.SelectedControl != _grid)
+            {
+                return;
+            }
+
+            GridHitInfo bilgi = _gorunum.CalcHitInfo(e.ControlMousePosition);
+            if (bilgi.InRowCell && bilgi.Column == kolon &&
+                _gorunum.GetRowCellValue(bilgi.RowHandle, kolon) is PoliceSatirDurumu durum)
+            {
+                e.Info = new ToolTipControlInfo($"durum{bilgi.RowHandle}", durum.Metin());
+            }
+        };
+
+        return kolon;
+    }
+
+    /// <summary>
+    /// Tüm satırı yenileme durumuna göre renklendiren koşullu biçim kuralları.
+    /// Renkler sabit değil, DXSkinColors'tan gelir: seçili tema ve palet (açık ya da koyu)
+    /// hangisiyse ona uygun kırmızı/turuncu/gri tonu kullanılır, böylece koyu temada da okunur.
+    /// </summary>
+    private void SatirRenkleriniEkle(GridColumn durumKolonu)
+    {
+        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.SuresiDoldu, DXSkinColors.ForeColors.Critical, FontStyle.Regular);
+        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Yaklasiyor, DXSkinColors.ForeColors.Warning, FontStyle.Regular);
+        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Iptal, DXSkinColors.ForeColors.DisabledText, FontStyle.Strikeout);
+    }
+
+    private void SatirKuraliEkle(GridColumn durumKolonu, PoliceSatirDurumu durum, Color yaziRengi, FontStyle yaziStili)
+    {
+        var kural = new FormatConditionRuleValue
+        {
+            Condition = FormatCondition.Equal,
+            Value1 = durum
+        };
+        kural.Appearance.ForeColor = yaziRengi;
+        kural.Appearance.Options.UseForeColor = true;
+        if (yaziStili != FontStyle.Regular)
+        {
+            kural.Appearance.FontStyleDelta = yaziStili;
+            kural.Appearance.Options.UseFont = true;
+        }
+
+        _gorunum.FormatRules.Add(new GridFormatRule
+        {
+            Name = $"Satir{durum}",
+            Column = durumKolonu,
+            ApplyToRow = true,
+            Rule = kural
+        });
     }
 
     /// <summary>

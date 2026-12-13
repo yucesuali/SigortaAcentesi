@@ -130,3 +130,4 @@ docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı 
 - ✅ Adım 4 — Business katmanı ve DevExpress ana form
 - ✅ Adım 4B — Arayüz yeniden tasarımı: Fluent yan menü, sayfa işlem çubukları, Bezier "Grasshopper" paleti
 - ✅ Adım 5 — Poliçe formu: 3 adımlı sihirbaz, PoliceFabrikasi, adım adım doğrulama
+- ✅ Adım 6 — Yenileme renkleri (DXSkinColors), satır durum ikonu, tema ve palet kaydı
