@@ -30,7 +30,7 @@ public class AnaForm : FluentDesignForm
         _icerik.SuspendLayout();
         SuspendLayout();
 
-        Text = "Sigorta Acentesi Poliçe Takip Otomasyonu";
+        Text = "Sigorta Acentesi · Poliçe Takip";
         IconOptions.SvgImage = Simgeler.Getir(Simgeler.Uygulama);
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1360, 820);

@@ -41,6 +41,17 @@ public class Musteri : Kisi
         }
     }
 
+    /// <summary>Bugünkü tarihe göre tamamlanmış yaş.</summary>
+    public int Yas
+    {
+        get
+        {
+            DateTime bugun = DateTime.Today;
+            int yas = bugun.Year - DogumTarihi.Year;
+            return DogumTarihi.Date > bugun.AddYears(-yas) ? yas - 1 : yas;
+        }
+    }
+
     public string Il
     {
         get => _il;

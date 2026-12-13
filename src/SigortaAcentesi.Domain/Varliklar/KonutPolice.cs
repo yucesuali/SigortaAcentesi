@@ -1,4 +1,5 @@
-﻿using SigortaAcentesi.Domain.Exceptions;
+﻿using SigortaAcentesi.Domain.Enumlar;
+using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Yardimcilar;
 
 namespace SigortaAcentesi.Domain.Varliklar;
@@ -44,7 +45,7 @@ public class KonutPolice : Police
 
     public int BinaYasi => Math.Max(0, DateTime.Today.Year - YapiYili);
 
-    public override string PoliceTuru => "Konut";
+    public override PoliceTuru PoliceTuru => PoliceTuru.Konut;
 
     public override decimal PrimHesapla()
     {

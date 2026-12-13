@@ -53,7 +53,7 @@ public class TrafikPolice : Police
         set => _hasarsizlikKademesi = Kontrol.Aralikta(value, EnDusukKademe, EnYuksekKademe, nameof(HasarsizlikKademesi), "Hasarsızlık kademesi");
     }
 
-    public override string PoliceTuru => "Trafik";
+    public override PoliceTuru PoliceTuru => PoliceTuru.Trafik;
 
     public override decimal PrimHesapla() =>
         Math.Round(TabanPrimler[AracTipi] * KademeKatsayilari[HasarsizlikKademesi], 2);

@@ -74,8 +74,11 @@ public abstract class Police : Varlik, IRaporlanabilir
 
     public List<Taksit> Taksitler { get; set; } = [];
 
-    /// <summary>Poliçe türünün kullanıcıya gösterilen adı ("Kasko", "Trafik" ...).</summary>
-    public abstract string PoliceTuru { get; }
+    /// <summary>Poliçenin türü. Her alt sınıf kendi türünü döndürür.</summary>
+    public abstract PoliceTuru PoliceTuru { get; }
+
+    /// <summary>Türün kullanıcıya gösterilen adı ("Kasko", "Sağlık" ...).</summary>
+    public string TurAdi => PoliceTuru.Metin();
 
     /// <summary>Bitiş tarihine kalan gün; süresi geçmişse negatiftir.</summary>
     public int KalanGun => (BitisTarihi - DateTime.Today).Days;
@@ -111,9 +114,9 @@ public abstract class Police : Varlik, IRaporlanabilir
     public void IptalEt() => Durum = PoliceDurumu.Iptal;
 
     public virtual string RaporSatiri() =>
-        $"{PoliceNo} | {PoliceTuru} | {Musteri?.TamAd ?? "-"} | {OzetBilgi()} | " +
+        $"{PoliceNo} | {TurAdi} | {Musteri?.TamAd ?? "-"} | {OzetBilgi()} | " +
         $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy} | {Prim:N2} TL | " +
         $"{(Durum == PoliceDurumu.Iptal ? Durum.Metin() : YenilemeDurumu.Metin())}";
 
-    public override string ToString() => $"{PoliceNo} ({PoliceTuru})";
+    public override string ToString() => $"{PoliceNo} ({TurAdi})";
 }

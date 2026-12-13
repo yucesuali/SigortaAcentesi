@@ -25,5 +25,16 @@ public static class Simgeler
     public const string Excel = "svgimages/export/exporttoxlsx.svg";
     public const string Yakinda = "svgimages/icon%20builder/actions_clock.svg";
 
+    public const string Kasko = "svgimages/icon%20builder/travel_car.svg";
+    public const string Trafik = "svgimages/icon%20builder/travel_handwheel.svg";
+    public const string Konut = "svgimages/icon%20builder/actions_home.svg";
+    public const string Saglik = "svgimages/icon%20builder/shopping_favorites.svg";
+
+    public const string Geri = "svgimages/icon%20builder/actions_arrow2left.svg";
+    public const string Ileri = "svgimages/icon%20builder/actions_arrow2right.svg";
+    public const string Kaydet = "svgimages/icon%20builder/actions_check.svg";
+    public const string Iptal = "svgimages/icon%20builder/actions_remove.svg";
+    public const string Hesapla = "svgimages/icon%20builder/business_calculator.svg";
+
     public static SvgImage Getir(string yol) => ImageResourceCache.Default.GetSvgImage(yol);
 }

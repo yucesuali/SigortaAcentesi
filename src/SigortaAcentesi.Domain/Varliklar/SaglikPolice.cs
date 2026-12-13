@@ -28,7 +28,7 @@ public class SaglikPolice : Police
 
     public KapsamTuru KapsamTuru { get; set; } = KapsamTuru.Yatarak;
 
-    public override string PoliceTuru => "Sağlık";
+    public override PoliceTuru PoliceTuru => PoliceTuru.Saglik;
 
     public override decimal PrimHesapla()
     {

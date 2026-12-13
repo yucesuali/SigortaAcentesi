@@ -12,6 +12,7 @@ using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
 using SigortaAcentesi.UI.Bilesenler;
+using SigortaAcentesi.UI.Sihirbaz;
 
 namespace SigortaAcentesi.UI.Sayfalar;
 
@@ -42,8 +43,8 @@ public class PoliceSayfasi : TemelSayfa
         _gorunum = new GridView(_grid);
 
         var cubuk = new IslemCubugu(Baslik);
-        cubuk.DugmeEkle("Yeni", Simgeler.Yeni, (_, _) => YeniPolice());
-        cubuk.DugmeEkle("Düzenle", Simgeler.Duzenle, (_, _) => PoliceDuzenle());
+        cubuk.DugmeEkle("Yeni", Simgeler.Yeni, async (_, _) => await SihirbaziAcAsync(null));
+        cubuk.DugmeEkle("Düzenle", Simgeler.Duzenle, async (_, _) => await PoliceDuzenleAsync());
         cubuk.DugmeEkle("Sil", Simgeler.Sil, async (_, _) => await PoliceSilAsync());
         cubuk.DugmeEkle("Yenile", Simgeler.Yenile, async (_, _) => await YenileAsync());
         cubuk.DugmeEkle("Excel'e Aktar", Simgeler.Excel, (_, _) => ExceleAktar());
@@ -90,8 +91,17 @@ public class PoliceSayfasi : TemelSayfa
         v.FocusRectStyle = DrawFocusRectStyle.RowFullFocus;
         v.RowHeight = 28;
 
+        // Bir poliçe satırına çift tıklamak düzenleme sihirbazını açar (grup satırları hariç).
+        v.DoubleClick += async (_, e) =>
+        {
+            if (e is DXMouseEventArgs fare && v.CalcHitInfo(fare.Location).InDataRow)
+            {
+                await PoliceDuzenleAsync();
+            }
+        };
+
         GridColumn policeNo = Kolon(nameof(Police.PoliceNo), "Poliçe No", 110);
-        GridColumn tur = Kolon(nameof(Police.PoliceTuru), "Tür", 70);
+        GridColumn tur = Kolon(nameof(Police.TurAdi), "Tür", 70);
         Kolon($"{nameof(Police.Musteri)}.{nameof(Musteri.TamAd)}", "Müşteri", 140);
         Kolon(OzetAlani, "Özet", 300, UnboundColumnType.String);
         TarihBicimi(Kolon(nameof(Police.BaslangicTarihi), "Başlangıç", 85));
@@ -209,18 +219,36 @@ public class PoliceSayfasi : TemelSayfa
         }
     }
 
-    private void YeniPolice() =>
-        Mesajlar.Bilgi(FindForm(), "Poliçe ekleme sihirbazı bir sonraki adımda eklenecek.");
-
-    private void PoliceDuzenle()
+    private async Task PoliceDuzenleAsync()
     {
-        if (SeciliPolice() is null)
+        if (SeciliPolice() is not Police police)
         {
             Mesajlar.Uyari(FindForm(), "Lütfen listeden bir poliçe seçin.");
             return;
         }
 
-        Mesajlar.Bilgi(FindForm(), "Poliçe düzenleme bir sonraki adımda eklenecek.");
+        await SihirbaziAcAsync(police.Id);
+    }
+
+    /// <summary>Poliçe sihirbazını açar (policeId null ise yeni poliçe); kaydedilirse listeyi yenileyip o poliçeyi seçer.</summary>
+    private async Task SihirbaziAcAsync(int? policeId)
+    {
+        using var sihirbaz = new PoliceSihirbazi(_servisler, policeId);
+        if (sihirbaz.ShowDialog(FindForm()) != DialogResult.OK)
+        {
+            return;
+        }
+
+        await YenileAsync();
+        if (sihirbaz.KaydedilenPolice is Police kaydedilen)
+        {
+            int satir = _gorunum.LocateByValue(nameof(Police.PoliceNo), kaydedilen.PoliceNo);
+            if (satir != GridControl.InvalidRowHandle)
+            {
+                _gorunum.FocusedRowHandle = satir;
+                _gorunum.MakeRowVisible(satir);
+            }
+        }
     }
 
     private async Task PoliceSilAsync()
@@ -231,7 +259,7 @@ public class PoliceSayfasi : TemelSayfa
             return;
         }
 
-        string mesaj = $"{police.PoliceNo} numaralı {police.PoliceTuru} poliçesi ({police.Musteri?.TamAd}) silinsin mi?\n\n" +
+        string mesaj = $"{police.PoliceNo} numaralı {police.TurAdi} poliçesi ({police.Musteri?.TamAd}) silinsin mi?\n\n" +
                        $"Poliçeye bağlı {police.Hasarlar.Count} hasar kaydı ve {police.Taksitler.Count} taksit de silinecek. " +
                        "Bu işlem geri alınamaz.";
         if (!Mesajlar.Onayla(FindForm(), mesaj, "Silme Onayı"))
