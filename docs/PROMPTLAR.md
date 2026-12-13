@@ -93,48 +93,71 @@ dotnet build ile derle, sonra commit at.
 Derle, çalıştır, poliçelerin listelendiğini kontrol et, commit at.
 ```
 
-## Adım 5 — Poliçe formu
+## Adım 4B — Arayüzü yeniden tasarla (Ribbon yerine yan menü)
 
 ```
-Poliçe ekleme/düzenleme formu (XtraForm + LayoutControl):
-- Tür seçimine göre sadece o türün alanları görünsün (kasko, trafik, konut, sağlık grupları).
-- Türden nesne üreten PoliceFabrikasi sınıfı (Factory deseni, Dictionary<string, Func<Police>> ile).
-- Müşteri ve temsilci LookUpEdit ile seçilsin, tarihler DateEdit, sayılar SpinEdit.
-- "Primi Hesapla" düğmesi formdaki bilgilerle PrimHesapla() çağırıp prim alanını doldursun.
-- DXValidationProvider ile boş alan kontrolü; domain'den gelen GecersizVeriException ilgili alanın yanında görünsün.
+CLAUDE.md'deki "Arayüz tasarımı" bölümünü oku. Ana pencereyi Ribbon'dan çıkarıp yeniden tasarla:
+- AnaForm, FluentDesignForm olsun: solda AccordionControl ile yan menü (Özet, Poliçeler, Yenileme Takvimi,
+  Müşteriler, Temsilciler, Hasar Dosyaları), sağda NavigationFrame içinde sayfalar. Her menü öğesinin SVG ikonu olsun,
+  menü daraltılabilsin (hamburger düğmesi). Üst başlık çubuğunda uygulama adı ve sağda tema seçimi.
+- RibbonControl'ü tamamen kaldır. Her sayfanın üstünde kendi işlem çubuğu olsun: ikonlu SimpleButton'lar
+  (Yeni, Düzenle, Sil, Yenile, Excel'e Aktar) ve sağda arama kutusu (SearchControl).
+- Varsayılan tema "The Bezier" ailesinden yeşil/turkuaz tonlu bir palet olsun (sigorta = güven).
+  Kullanılabilir paletleri listele, en uygun yeşil/turkuaz olanı seç, adını bana söyle.
+- Poliçeler sayfası: GridView varsayılan olarak Tür'e göre gruplu açılsın, grup satırında poliçe sayısı
+  ve toplam prim görünsün. Kalan Gün sütunu sayı yerine renkli bir veri çubuğu (DataBar) ile gösterilsin.
+- Henüz yazılmamış sayfalar için "yakında" yazan boş bir sayfa göster.
+Derle, çalıştır, ekran görüntüsünü bana göster, commit at.
+```
+
+## Adım 5 — Poliçe formu (adım adım sihirbaz)
+
+```
+Poliçe ekleme/düzenleme için tek uzun form yerine 3 adımlı bir sihirbaz yap (XtraForm içinde StepProgressBar
+üstte, altında NavigationFrame ile sayfalar; Geri / İleri / Kaydet düğmeleri):
+  1) Müşteri ve temsilci seçimi (SearchLookUpEdit, müşteri TC ve telefonla da aranabilsin)
+  2) Poliçe türü ve türe özgü bilgiler: tür, ikonlu büyük kartlardan (TileControl) seçilsin; seçilen türün
+     alanları LayoutControl ile görünsün
+  3) Dönem, prim ve özet: "Primi Hesapla" PrimHesapla()'yı çağırsın; sağda poliçenin özet kartı görünsün
+- Türden nesne üreten PoliceFabrikasi (Factory deseni, Dictionary<PoliceTuru, Func<Police>>).
+- DXValidationProvider ile her adımda boş alan kontrolü; domain'den gelen GecersizVeriException ilgili
+  adıma dönüp alanın yanında gösterilsin. Düzenlemede sihirbaz bilgilerle dolu açılsın.
 - Grid'de çift tıklama düzenlemeyi açsın.
 Derle, dene, commit at.
 ```
 
-## Adım 6 — Görünüm ve yenileme renkleri
+## Adım 6 — Yenileme renkleri ve tema kaydı
 
 ```
-- Ribbon'a "Görünüm" sayfası: SkinDropDownButtonItem ve SkinPaletteDropDownButtonItem; seçilen tema ve
-  palet kaydedilsin, sonraki açılışta aynı gelsin.
-- Poliçe listesinde koşullu biçimlendirme: süresi dolmuş satırlar kırmızı, 30 gün içinde bitecekler turuncu,
-  iptal edilenler gri ve üstü çizili. Koyu temada da okunsun (DXSkinColors kullan).
+- Poliçe satırlarında koşullu biçim: süresi dolmuş kırmızı, 30 gün içinde bitecek turuncu, iptal gri ve üstü çizili.
+  Satırın solunda durum ikonu (ImageComboBox / SVG). Koyu temada da okunsun (DXSkinColors).
+- Seçilen tema ve palet kaydedilsin, sonraki açılışta aynı gelsin.
 Derle, dene, commit at.
 ```
 
-## Adım 7 — Müşteri ve temsilci ekranları
+## Adım 7 — Müşteri ve temsilci ekranları (kart görünümü)
 
 ```
-- Ribbon'a "Müşteriler" ve "Temsilciler" sayfaları: liste, Yeni / Düzenle / Sil / Excel'e Aktar.
-- Tekrarlanan kodu önlemek için ortak bir generic temel liste kontrolü ve soyut temel form sınıfı yaz
-  (Template Method: doğrula -> alt sınıfın kaydetme adımı -> hatayı alanın yanında göster). Poliçe ekranı da bunlara geçsin.
-- Müşteri formunda alt sekmelerde müşterinin poliçeleri ve hasar kayıtları listelensin.
-- Poliçesi olan müşteri/temsilciyi silmeye çalışınca iş kuralı uyarısı çıksın.
+- Müşteriler sayfası GridView yerine TileView (kart görünümü) kullansın: her kartta baş harflerden oluşan renkli
+  yuvarlak, ad soyad, telefon, il, aktif poliçe sayısı. Üstte "Kart / Liste" geçişi olsun (liste = GridView).
+- Temsilciler sayfası da kart görünümünde: poliçe sayısı ve bu yıl üretilen toplam prim.
+- Tekrarlanan kodu önlemek için ortak bir generic temel sayfa (işlem çubuğu + grid + Excel aktarma) ve
+  soyut temel düzenleme formu yaz (Template Method: doğrula -> alt sınıfın kaydetme adımı -> hatayı alanın yanında göster).
+- Müşteri detay formu: üstte müşteri bilgileri, altta XtraTabControl ile Poliçeleri ve Hasarları.
+- Poliçesi olan müşteri/temsilciyi silmede iş kuralı uyarısı (XtraMessageBox).
 Derle, dene, commit at.
 ```
 
-## Adım 8 — Hasar, taksit ve yenileme takibi
+## Adım 8 — Hasar, taksit ve yenileme takvimi
 
 ```
-- Poliçe formuna "Hasarlar" ve "Taksitler" sekmeleri: Ekle / Düzenle / Sil (HasarForm, TaksitForm).
-  Taksitte "Ödendi olarak işaretle" düğmesi; gecikmiş taksitler kırmızı.
-- Yeni poliçede "Taksitlendir" seçeneği: prim seçilen taksit sayısına bölünüp aylık vadelerle taksitler oluşsun.
-- Ribbon'a "Yenileme Takibi" sayfası: sadece süresi dolmuş ve 30 gün içinde bitecek poliçeler, kalan güne göre sıralı.
-  "Poliçeyi Yenile" düğmesi: aynı bilgilerle bir yıllık yeni poliçe oluştursun (yeni poliçe no, prim yeniden hesaplansın).
+- "Hasar Dosyaları" sayfası: tüm hasarlar, duruma göre renkli etiket; HasarForm ile ekle/düzenle/sil.
+- Poliçe detayında "Taksitler" sekmesi: "Ödendi olarak işaretle", gecikmiş taksitler kırmızı. Yeni poliçede
+  "Taksitlendir": prim seçilen taksit sayısına bölünüp aylık vadeler oluşsun.
+- "Yenileme Takvimi" sayfası: DevExpress SchedulerControl ay görünümünde poliçe bitiş tarihleri randevu olarak
+  görünsün (kasko/trafik/konut/sağlık farklı renk, süresi dolmuş kırmızı). Takvim salt okunur; randevuya çift tıklayınca
+  poliçe açılsın. Yanında süresi dolmuş ve 30 gün içinde bitecek poliçelerin listesi, "Poliçeyi Yenile" düğmesiyle
+  (aynı bilgilerle bir yıllık yeni poliçe, yeni numara, prim yeniden hesaplanır).
 Derle, dene, commit at.
 ```
 
@@ -143,15 +166,14 @@ Derle, dene, commit at.
 ```
 Business katmanında IYapayZekaServisi arayüzü ve Gemini'nin OpenAI uyumlu uç noktasını HttpClient ile
 çağıran bir uygulaması (ayarlar appsettings.json YapayZeka bölümünden):
-a) Doğal dille poliçe arama: kullanıcı cümlesi -> LLM -> JSON -> PoliceFiltresi nesnesi (tür, yenileme durumu,
-   kaç gün içinde bitenler, min/max prim, il, müşteri adı). Eşleşme kararını PoliceFiltresi.Uyuyor(Police)
-   metodu versin, yapay zeka değil. Örnekler: "bu ay bitecek kasko poliçeleri", "süresi dolmuş trafik
-   sigortaları", "primi 10 bin üstü sağlık poliçeleri". Poliçeler sayfasında arama kutusu (Enter da arar),
-   "Yapay Zeka ile Ara", "Filtreyi Temizle" ve anlaşılan ölçütleri gösteren bilgi çubuğu.
-b) Yenileme hatırlatma mesajı: Yenileme Takibi sayfasında seçili poliçe için müşteriye kibar, kişisel
-   bir SMS/e-posta metni yazdırsın (ad, poliçe türü, bitiş tarihi, temsilci adı); metin kopyalanabilir bir pencerede çıksın.
-c) Hatalar (anahtar yok/geçersiz, kota, ağ, zaman aşımı, bozuk yanıt) YapayZekaException ile Türkçe uyarı olsun,
-   uygulama çökmesin.
+a) Doğal dille poliçe arama: cümle -> LLM -> JSON -> PoliceFiltresi nesnesi (tür, yenileme durumu, kaç gün içinde
+   bitenler, min/max prim, il, müşteri adı). Eşleşme kararını PoliceFiltresi.Uyuyor(Police) versin, yapay zeka değil.
+   Poliçeler sayfasının işlem çubuğunda "Yapay zekaya sor" kutusu; anlaşılan ölçütler grid üstünde etiketler
+   (chip) halinde görünsün, her etiketin çarpısıyla o ölçüt kaldırılabilsin.
+b) Yenileme hatırlatma mesajı: Yenileme Takvimi'nde seçili poliçe için müşteriye kibar, kişisel SMS ve e-posta
+   metni; iki sekmeli bir pencerede, "Kopyala" düğmesiyle.
+c) Hatalar (anahtar yok/geçersiz, kota, ağ, zaman aşımı, bozuk yanıt) YapayZekaException ile Türkçe uyarı,
+   uygulama çökmesin. Beklerken işlem çubuğunda ilerleme göstergesi (ProgressPanel) dönsün.
 Gerçek API ile dene, commit at.
 ```
 
@@ -160,28 +182,28 @@ Gerçek API ile dene, commit at.
 ```
 - Gemini 503 (yoğunluk) dönerse 2 saniye arayla 2 kez otomatik yeniden denesin.
 - Arama talimatına akıllı çıkarım ekle: "acil", "yakında bitecek" -> 15 gün içinde; "bu ay" -> ay sonuna kadar;
-  "pahalı" gibi belirsiz ifadelerden sayı uydurmasın.
-- LocalDbBaslatici: uygulama açılışta LocalDB'ye bağlanamazsa sqllocaldb start çalıştırıp bir kez daha denesin.
+  belirsiz ifadelerden sayı uydurmasın.
+- LocalDbBaslatici: açılışta LocalDB'ye bağlanamazsa sqllocaldb start çalıştırıp bir kez daha denesin.
 Derle, dene, commit at.
 ```
 
-## Adım 11 — Özet (dashboard) sayfası
+## Adım 11 — Özet sayfası ve poliçe belgesi
 
 ```
-Ribbon'un ilk sayfası "Özet" olsun ve uygulama bununla açılsın:
-- TileControl ile 4 sayaç: aktif poliçe, 30 gün içinde yenilenecek, açık hasar dosyası, gecikmiş taksit
-  (alt yazılarda toplam prim, ödenmemiş taksit tutarı gibi bilgiler).
-- ChartControl: türe göre poliçe dağılımı (halka), aylara göre prim üretimi (sütun).
-- Altta en yakın 5 yenileme. Başka sayfadan dönünce yenilensin.
+- Özet sayfası (uygulama bununla açılsın): üstte 4 büyük sayı kartı (aktif poliçe, 30 gün içinde yenilenecek,
+  açık hasar dosyası, gecikmiş taksit). Ortada GaugeControl ile iki gösterge: yenileme oranı ve taksit tahsilat oranı.
+  ChartControl: aylara göre prim üretimi (çizgi/alan) ve türe göre poliçe dağılımı (pasta). Altta en yakın 5 yenileme.
+- Poliçe belgesi: XtraReport ile yazdırılabilir poliçe belgesi (acente başlığı, müşteri, poliçe bilgileri, prim,
+  taksit tablosu). Poliçeler sayfasında "Belge Yazdır" düğmesi önizleme açsın, PDF'e kaydedilebilsin.
 Açık ve koyu temada kontrol et, commit at.
 ```
 
 ## Adım 12 — Türkçeleştirme
 
 ```
-DevExpress'in yerleşik metinleri (grid menüleri, filtre penceresi, arama paneli, editörler, mesaj kutusu
-düğmeleri, Ribbon, grafikler) İngilizce görünüyor. Localizer sınıflarından türeyen Türkçe sınıflar yaz
-ve Program.cs'te etkinleştir. Arayüzde İngilizce metin kalmasın. Commit at.
+DevExpress'in yerleşik metinleri (grid menüleri, filtre penceresi, arama kutusu, editörler, mesaj kutusu
+düğmeleri, takvim, rapor önizleme, grafikler) İngilizce görünüyor. Localizer sınıflarından türeyen Türkçe sınıflar
+yaz ve Program.cs'te etkinleştir. Arayüzde İngilizce metin kalmasın. Commit at.
 ```
 
 ## Adım 13 — Son kontrol ve README

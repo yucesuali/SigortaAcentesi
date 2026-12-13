@@ -29,13 +29,22 @@ poliçe yenileme tarihlerini, hasar dosyalarını ve prim taksitlerini takip ede
 ## Teknoloji kararları (değiştirme)
 
 - C# / .NET 10, Windows Forms masaüstü uygulaması
-- Arayüzde **sadece DevExpress** bileşenleri (XtraForm, RibbonControl, GridControl, LayoutControl,
+- Arayüzde **sadece DevExpress** bileşenleri (FluentDesignForm, AccordionControl, GridControl, LayoutControl,
   DXValidationProvider, ChartControl, TileControl, LookUpEdit, DateEdit, SpinEdit)
 - Veritabanı: **SQL Server LocalDB** + Entity Framework Core 10 (Code First). EF Core paketleri `10.*`
   sürümünde kalır (11.x .NET 11 ister, derlenmez).
 - Bağlantı dizesi ve API anahtarı `appsettings.json` içinde, bu dosya .gitignore'da. Veritabanı adı
   `SigortaAcentesiDb` (aynı bilgisayardaki başka projelerle karışmasın).
 - Yapay zeka: Google Gemini, OpenAI uyumlu uç nokta, model `gemini-3.5-flash-lite`
+
+## Arayüz tasarımı (Ribbon YOK)
+
+Aynı sınıftaki başka bir projeyle karışmaması için arayüz bilerek farklı tasarlanır:
+- Ana pencere `FluentDesignForm`: solda `AccordionControl` yan menü, sağda `NavigationFrame` sayfaları. RibbonControl kullanılmaz.
+- Her sayfanın üstünde kendi işlem çubuğu (ikonlu SimpleButton'lar + SearchControl).
+- Varsayılan tema "The Bezier" ailesinden yeşil/turkuaz tonlu bir palet.
+- Poliçe ekleme 3 adımlı sihirbaz (StepProgressBar); müşteri ve temsilciler kart görünümü (TileView);
+  yenilemeler SchedulerControl takviminde; özet sayfasında GaugeControl göstergeler; poliçe belgesi XtraReport.
 
 ## Mimari: 4 katman, bağımlılık tek yöne akar
 
@@ -119,3 +128,4 @@ docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı 
 - ✅ Adım 2 — Domain katmanı
 - ✅ Adım 3 — Data katmanı
 - ✅ Adım 4 — Business katmanı ve DevExpress ana form
+- ✅ Adım 4B — Arayüz yeniden tasarımı: Fluent yan menü, sayfa işlem çubukları, Bezier "Grasshopper" paleti

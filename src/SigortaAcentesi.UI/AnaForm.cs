@@ -1,256 +1,123 @@
-﻿using System.Diagnostics;
-using System.IO;
-using DevExpress.Data;
-using DevExpress.Utils;
+﻿using System.ComponentModel;
 using DevExpress.XtraBars;
-using DevExpress.XtraBars.Ribbon;
-using DevExpress.XtraEditors;
-using DevExpress.XtraGrid;
-using DevExpress.XtraGrid.Columns;
-using DevExpress.XtraGrid.Views.Base;
-using DevExpress.XtraGrid.Views.Grid;
+using DevExpress.XtraBars.FluentDesignSystem;
+using DevExpress.XtraBars.Navigation;
 using SigortaAcentesi.Business;
-using SigortaAcentesi.Domain.Enumlar;
-using SigortaAcentesi.Domain.Varliklar;
-using SigortaAcentesi.Domain.Yardimcilar;
+using SigortaAcentesi.UI.Sayfalar;
 
 namespace SigortaAcentesi.UI;
 
 /// <summary>
-/// Uygulamanın ana penceresi: Ribbon menüsü ve poliçe listesi.
-/// Veriye yalnızca Servisler üzerinden erişir; iş kuralı içermez.
+/// Uygulamanın ana penceresi (Fluent Design): solda daraltılabilir yan menü (AccordionControl),
+/// sağda sayfaları taşıyan NavigationFrame, üstte uygulama adı ve tema seçimi.
+/// Veriye yalnızca Servisler üzerinden erişilir; iş kuralı sayfalarda da yoktur.
 /// </summary>
-public class AnaForm : RibbonForm
+public class AnaForm : FluentDesignForm
 {
-    private const string OzetAlani = "Ozet";
-    private const string DurumAlani = "DurumMetni";
+    private readonly FluentDesignFormControl _baslikCubugu = new();
+    private readonly FluentDesignFormContainer _icerik = new();
+    private readonly AccordionControl _menu = new();
+    private readonly NavigationFrame _cerceve = new();
 
-    private readonly Servisler _servisler;
-    private readonly RibbonControl _ribbon = new();
-    private readonly RibbonStatusBar _durumCubugu = new();
-    private readonly BarStaticItem _ozetEtiketi = new();
-    private readonly GridControl _policeGrid = new();
-    private readonly GridView _policeGorunumu;
+    // Menü öğesi -> o öğenin açtığı sayfa.
+    private readonly Dictionary<AccordionControlElement, TemelSayfa> _sayfalar = new();
 
     public AnaForm(Servisler servisler)
     {
-        _servisler = servisler;
-        _policeGorunumu = new GridView(_policeGrid);
+        ((ISupportInitialize)_baslikCubugu).BeginInit();
+        ((ISupportInitialize)_menu).BeginInit();
+        ((ISupportInitialize)_cerceve).BeginInit();
+        _icerik.SuspendLayout();
+        SuspendLayout();
 
         Text = "Sigorta Acentesi Poliçe Takip Otomasyonu";
+        IconOptions.SvgImage = Simgeler.Getir(Simgeler.Uygulama);
         StartPosition = FormStartPosition.CenterScreen;
-        Size = new Size(1280, 760);
-        MinimumSize = new Size(900, 500);
+        Size = new Size(1360, 820);
+        MinimumSize = new Size(980, 600);
 
-        RibbonuOlustur();
-        PoliceGridiniOlustur();
+        BaslikCubugunuOlustur();
+        MenuyuOlustur();
 
-        // Dock sırası: önce eklenen en son yerleşir; grid kalan alanı doldurur.
-        Controls.Add(_policeGrid);
-        Controls.Add(_durumCubugu);
-        Controls.Add(_ribbon);
+        _cerceve.Dock = DockStyle.Fill;
+        _cerceve.TransitionType = DevExpress.Utils.Animation.Transitions.Fade;
+        _icerik.Dock = DockStyle.Fill;
+        _icerik.Controls.Add(_cerceve);
 
-        Load += async (_, _) => await PoliceleriYukleAsync();
+        SayfaEkle("Özet", Simgeler.Ozet, new YakindaSayfasi("Özet", Simgeler.Ozet));
+        AccordionControlElement policeOgesi = SayfaEkle("Poliçeler", Simgeler.Policeler, new PoliceSayfasi(servisler));
+        SayfaEkle("Yenileme Takvimi", Simgeler.Takvim, new YakindaSayfasi("Yenileme Takvimi", Simgeler.Takvim));
+        SayfaEkle("Müşteriler", Simgeler.Musteriler, new YakindaSayfasi("Müşteriler", Simgeler.Musteriler));
+        SayfaEkle("Temsilciler", Simgeler.Temsilciler, new YakindaSayfasi("Temsilciler", Simgeler.Temsilciler));
+        SayfaEkle("Hasar Dosyaları", Simgeler.Hasarlar, new YakindaSayfasi("Hasar Dosyaları", Simgeler.Hasarlar));
+
+        // Dock sırası önemli: içerik kalan alanı doldurur, menü solda, başlık en üstte.
+        Controls.Add(_icerik);
+        Controls.Add(_menu);
+        Controls.Add(_baslikCubugu);
+        ControlContainer = _icerik;
+        NavigationControl = _menu;
+        FluentDesignFormControl = _baslikCubugu;
+
+        ((ISupportInitialize)_cerceve).EndInit();
+        ((ISupportInitialize)_menu).EndInit();
+        ((ISupportInitialize)_baslikCubugu).EndInit();
+        _icerik.ResumeLayout(false);
+        ResumeLayout(false);
+
+        // Uygulama Poliçeler sayfasıyla açılır.
+        Shown += async (_, _) => await SayfayaGitAsync(policeOgesi);
     }
 
-    private void RibbonuOlustur()
+    private void BaslikCubugunuOlustur()
     {
-        _ribbon.RibbonStyle = RibbonControlStyle.Office2019;
-        _ribbon.ShowApplicationButton = DefaultBoolean.False;
-        _ribbon.ToolbarLocation = RibbonQuickAccessToolbarLocation.Hidden;
-        _ribbon.ShowPageHeadersMode = ShowPageHeadersMode.Show;
+        _baslikCubugu.FluentDesignForm = this;
 
-        BarButtonItem yenile = Dugme("Yenile", "Refresh", async (_, _) => await PoliceleriYukleAsync(), Keys.F5);
-        BarButtonItem yeni = Dugme("Yeni", "Add", (_, _) => YeniPolice(), Keys.Control | Keys.N);
-        BarButtonItem duzenle = Dugme("Düzenle", "Edit", (_, _) => PoliceDuzenle(), null);
-        BarButtonItem sil = Dugme("Sil", "Delete", async (_, _) => await PoliceSilAsync(), null);
-        BarButtonItem excel = Dugme("Excel'e Aktar", "ExportToXLSX", (_, _) => ExceleAktar(), null);
-
-        var islemGrubu = new RibbonPageGroup("Poliçe İşlemleri") { AllowTextClipping = false };
-        islemGrubu.ItemLinks.Add(yenile);
-        islemGrubu.ItemLinks.Add(yeni, beginGroup: true);
-        islemGrubu.ItemLinks.Add(duzenle);
-        islemGrubu.ItemLinks.Add(sil);
-
-        var aktarGrubu = new RibbonPageGroup("Dışa Aktar") { AllowTextClipping = false };
-        aktarGrubu.ItemLinks.Add(excel);
-
-        var policeSayfasi = new RibbonPage("Poliçeler");
-        policeSayfasi.Groups.Add(islemGrubu);
-        policeSayfasi.Groups.Add(aktarGrubu);
-        _ribbon.Pages.Add(policeSayfasi);
-
-        _ribbon.Items.Add(_ozetEtiketi);
-        _durumCubugu.Ribbon = _ribbon;
-        _durumCubugu.ItemLinks.Add(_ozetEtiketi);
-
-        Ribbon = _ribbon;
-        StatusBar = _durumCubugu;
+        // Sağ üstte tema ve renk paleti seçimi.
+        var temaSecimi = new SkinDropDownButtonItem { Caption = "Tema", Alignment = BarItemLinkAlignment.Right };
+        var paletSecimi = new SkinPaletteDropDownButtonItem { Caption = "Renk Paleti", Alignment = BarItemLinkAlignment.Right };
+        _baslikCubugu.Items.AddRange(new BarItem[] { temaSecimi, paletSecimi });
+        _baslikCubugu.TitleItemLinks.Add(temaSecimi);
+        _baslikCubugu.TitleItemLinks.Add(paletSecimi);
     }
 
-    private BarButtonItem Dugme(string baslik, string simge, ItemClickEventHandler tiklandi, Keys? kisayol)
+    private void MenuyuOlustur()
     {
-        var dugme = new BarButtonItem { Caption = baslik, RibbonStyle = RibbonItemStyles.Large };
-        dugme.ImageOptions.ImageUri.Uri = simge;
-        if (kisayol is not null)
+        _menu.Dock = DockStyle.Left;
+        _menu.Width = 260;
+        _menu.ViewType = AccordionControlViewType.HamburgerMenu;
+        _menu.OptionsHamburgerMenu.DisplayMode = AccordionControlDisplayMode.Inline;
+        _menu.ScrollBarMode = ScrollBarMode.Touch;
+        _menu.AllowItemSelection = true;
+        _menu.ElementClick += async (_, e) =>
         {
-            dugme.ItemShortcut = new BarShortcut(kisayol.Value);
-        }
-
-        dugme.ItemClick += tiklandi;
-        _ribbon.Items.Add(dugme);
-        return dugme;
-    }
-
-    private void PoliceGridiniOlustur()
-    {
-        _policeGrid.Dock = DockStyle.Fill;
-        _policeGrid.MainView = _policeGorunumu;
-        _policeGrid.ViewCollection.Add(_policeGorunumu);
-
-        GridView v = _policeGorunumu;
-        v.OptionsBehavior.AutoPopulateColumns = false;
-        v.OptionsBehavior.Editable = false;
-        v.OptionsBehavior.ReadOnly = true;
-        v.OptionsDetail.EnableMasterViewMode = false; // Hasarlar/Taksitler alt tablo olarak açılmasın
-        v.OptionsFind.AlwaysVisible = true;
-        v.OptionsFind.FindNullPrompt = "Aramak için yazın (poliçe no, müşteri, plaka...)";
-        v.OptionsView.ShowAutoFilterRow = true;
-        v.OptionsView.ShowGroupPanel = false;
-        v.OptionsSelection.EnableAppearanceFocusedCell = false;
-        v.FocusRectStyle = DrawFocusRectStyle.RowFullFocus;
-
-        Kolon(nameof(Police.PoliceNo), "Poliçe No", 110);
-        Kolon(nameof(Police.PoliceTuru), "Tür", 70);
-        Kolon($"{nameof(Police.Musteri)}.{nameof(Musteri.TamAd)}", "Müşteri", 140);
-        Kolon(OzetAlani, "Özet", 300, UnboundColumnType.String);
-        Kolon(nameof(Police.BaslangicTarihi), "Başlangıç", 85).DisplayFormat
-            .Assign(new FormatInfo { FormatType = FormatType.DateTime, FormatString = "dd.MM.yyyy" });
-        Kolon(nameof(Police.BitisTarihi), "Bitiş", 85).DisplayFormat
-            .Assign(new FormatInfo { FormatType = FormatType.DateTime, FormatString = "dd.MM.yyyy" });
-        Kolon(nameof(Police.KalanGun), "Kalan Gün", 75);
-        Kolon(nameof(Police.Prim), "Prim", 100).DisplayFormat
-            .Assign(new FormatInfo { FormatType = FormatType.Numeric, FormatString = "{0:n2} ₺" });
-        Kolon(DurumAlani, "Durum", 95, UnboundColumnType.String);
-
-        // Özet ve Durum veritabanı alanı değil; her satır için poliçe nesnesinden hesaplanır.
-        // OzetBilgi() çok biçimlidir: her poliçe türü kendi özetini yazar.
-        v.CustomUnboundColumnData += (_, e) =>
-        {
-            if (!e.IsGetData || e.Row is not Police police)
+            if (e.Element.Style == ElementStyle.Item)
             {
-                return;
+                await SayfayaGitAsync(e.Element);
             }
-
-            e.Value = e.Column.FieldName switch
-            {
-                OzetAlani => police.OzetBilgi(),
-                DurumAlani => police.Durum == PoliceDurumu.Iptal ? police.Durum.Metin() : police.YenilemeDurumu.Metin(),
-                _ => null
-            };
         };
     }
 
-    private GridColumn Kolon(string alan, string baslik, int genislik, UnboundColumnType bagimsizTur = UnboundColumnType.Bound)
+    private AccordionControlElement SayfaEkle(string baslik, string simge, TemelSayfa sayfa)
     {
-        GridColumn kolon = _policeGorunumu.Columns.AddVisible(alan, baslik);
-        kolon.Width = genislik;
-        kolon.UnboundType = bagimsizTur;
-        return kolon;
+        var oge = new AccordionControlElement(ElementStyle.Item) { Text = baslik, Hint = baslik };
+        oge.ImageOptions.SvgImage = Simgeler.Getir(simge);
+        oge.ImageOptions.SvgImageSize = new Size(24, 24);
+        _menu.Elements.Add(oge);
+
+        var navigasyonSayfasi = new NavigationPage { Caption = baslik };
+        navigasyonSayfasi.Controls.Add(sayfa);
+        _cerceve.Pages.Add(navigasyonSayfasi);
+
+        _sayfalar.Add(oge, sayfa);
+        return oge;
     }
 
-    private Police? SeciliPolice() => _policeGorunumu.GetFocusedRow() as Police;
-
-    private async Task PoliceleriYukleAsync()
+    private async Task SayfayaGitAsync(AccordionControlElement oge)
     {
-        try
-        {
-            _policeGorunumu.ShowLoadingPanel();
-            List<Police> policeler = await _servisler.Policeler.TumunuGetirAsync();
-            _policeGrid.DataSource = policeler;
-
-            List<Police> aktifler = policeler.Where(p => p.Durum == PoliceDurumu.Aktif).ToList();
-            _ozetEtiketi.Caption =
-                $"Toplam {policeler.Count} poliçe   |   " +
-                $"30 gün içinde bitecek: {aktifler.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor)}   |   " +
-                $"Süresi dolmuş: {aktifler.Count(p => p.YenilemeDurumu == YenilemeDurumu.SuresiDoldu)}";
-        }
-        catch (Exception ex)
-        {
-            Mesajlar.Hata(this, ex);
-        }
-        finally
-        {
-            _policeGorunumu.HideLoadingPanel();
-        }
-    }
-
-    private void YeniPolice() =>
-        Mesajlar.Bilgi(this, "Poliçe ekleme formu bir sonraki adımda eklenecek.");
-
-    private void PoliceDuzenle()
-    {
-        if (SeciliPolice() is null)
-        {
-            Mesajlar.Uyari(this, "Lütfen listeden bir poliçe seçin.");
-            return;
-        }
-
-        Mesajlar.Bilgi(this, "Poliçe düzenleme formu bir sonraki adımda eklenecek.");
-    }
-
-    private async Task PoliceSilAsync()
-    {
-        if (SeciliPolice() is not Police police)
-        {
-            Mesajlar.Uyari(this, "Lütfen listeden bir poliçe seçin.");
-            return;
-        }
-
-        string mesaj = $"{police.PoliceNo} numaralı {police.PoliceTuru} poliçesi ({police.Musteri?.TamAd}) silinsin mi?\n\n" +
-                       $"Poliçeye bağlı {police.Hasarlar.Count} hasar kaydı ve {police.Taksitler.Count} taksit de silinecek. " +
-                       "Bu işlem geri alınamaz.";
-        if (!Mesajlar.Onayla(this, mesaj, "Silme Onayı"))
-        {
-            return;
-        }
-
-        try
-        {
-            await _servisler.Policeler.SilAsync(police.Id);
-            await PoliceleriYukleAsync();
-        }
-        catch (Exception ex)
-        {
-            Mesajlar.Hata(this, ex);
-        }
-    }
-
-    private void ExceleAktar()
-    {
-        using var dialog = new XtraSaveFileDialog
-        {
-            Title = "Excel'e Aktar",
-            Filter = "Excel dosyası (*.xlsx)|*.xlsx",
-            FileName = $"Policeler_{DateTime.Today:yyyy-MM-dd}.xlsx"
-        };
-
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-        {
-            return;
-        }
-
-        try
-        {
-            _policeGrid.ExportToXlsx(dialog.FileName);
-            if (Mesajlar.Onayla(this, "Liste Excel dosyasına aktarıldı. Dosya şimdi açılsın mı?", "Excel'e Aktar"))
-            {
-                Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
-            }
-        }
-        catch (IOException ex)
-        {
-            Mesajlar.Uyari(this, $"Dosya kaydedilemedi. Dosya başka bir programda açık olabilir.\n{ex.Message}");
-        }
+        TemelSayfa sayfa = _sayfalar[oge];
+        _menu.SelectedElement = oge;
+        _cerceve.SelectedPage = (NavigationPage)sayfa.Parent!;
+        await sayfa.SayfaAcildiAsync();
     }
 }

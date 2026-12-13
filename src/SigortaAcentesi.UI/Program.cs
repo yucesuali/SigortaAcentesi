@@ -1,4 +1,6 @@
-﻿using DevExpress.XtraEditors;
+﻿using DevExpress.LookAndFeel;
+using DevExpress.Skins;
+using DevExpress.XtraEditors;
 using DevExpress.XtraSplashScreen;
 using SigortaAcentesi.Business;
 
@@ -14,6 +16,10 @@ internal static class Program
         // Yakalanmamış bir hata uygulamayı kapatmasın, kullanıcıya Türkçe gösterilsin.
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => Mesajlar.Hata(null, e.Exception);
+
+        // Varsayılan görünüm: "The Bezier" teması, yeşil tonlu "Grasshopper" paleti.
+        // Kullanıcı ana penceredeki tema/palet düğmelerinden değiştirebilir.
+        UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.Bezier.Grasshopper);
 
         SplashScreenManager.ShowSkinSplashScreen(
             title: "Sigorta Acentesi",
