@@ -29,8 +29,11 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
 
     private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
-    // Geçici sunucu hatalarında (5xx) toplam deneme sayısı ve iki deneme arasındaki bekleme.
-    private const int EnFazlaDeneme = 2;
+    // Geçici sunucu hatalarında (5xx, örnek: 503 yoğunluk) ilk istek + 2 yeniden deneme; aralarında 2 saniye beklenir.
+    private const int EnFazlaDeneme = 3;
+
+    /// <summary>"Acil", "yakında bitecek" gibi ifadelerin karşılığı: bitişine en fazla bu kadar gün kalmış poliçeler.</summary>
+    public const int AcilGun = 15;
     private static readonly TimeSpan YenidenDenemeBeklemesi = TimeSpan.FromSeconds(2);
 
     private static readonly JsonSerializerOptions JsonSecenekleri = new()
@@ -134,7 +137,7 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
                     break;
                 }
 
-                // Servis geçici olarak meşgulse (HTTP 5xx, örnek: 503) kısa bir beklemeden sonra bir kez daha denenir.
+                // Servis geçici olarak meşgulse (HTTP 5xx, örnek: 503) 2 saniye arayla 2 kez daha denenir.
                 if (yanit.StatusCode >= HttpStatusCode.InternalServerError && deneme < EnFazlaDeneme)
                 {
                     await Task.Delay(YenidenDenemeBeklemesi, sure.Token);
@@ -183,7 +186,8 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
                 HttpStatusCode.NotFound =>
                     $"\"{_ayarlar.Model}\" modeli ya da yapay zeka adresi bulunamadı. appsettings.json dosyasındaki Model ve BaseUrl değerlerini kontrol edin.",
                 >= HttpStatusCode.InternalServerError =>
-                    $"Yapay zeka servisi şu anda yanıt veremiyor (HTTP {(int)kod}). Biraz sonra tekrar deneyin.",
+                    $"Yapay zeka servisi şu anda yanıt veremiyor (HTTP {(int)kod}, {EnFazlaDeneme} kez denendi). " +
+                    "Servis yoğun olabilir; biraz sonra tekrar deneyin.",
                 _ => $"Yapay zeka isteği reddedildi (HTTP {(int)kod}). {servisMesaji}".Trim()
             };
 
@@ -256,7 +260,10 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
 
     private static string FiltreTalimati()
     {
+        // Göreli süreler kodda hesaplanıp talimata hazır sayı olarak yazılır; yapay zekanın tarih hesabına güvenilmez.
         DateTime bugun = DateTime.Today;
+        int aySonunaKalan = DateTime.DaysInMonth(bugun.Year, bugun.Month) - bugun.Day;
+        int haftaSonunaKalan = ((int)DayOfWeek.Sunday - (int)bugun.DayOfWeek + 7) % 7;
         return $$"""
             Sen bir sigorta acentesinin poliçe takip programında arama asistanısın.
             Kullanıcının Türkçe sorusunu aşağıdaki JSON nesnesine çevir. Yalnızca JSON döndür, açıklama yazma.
@@ -275,14 +282,22 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
             Kurallar:
             - turler: "Kasko", "Trafik", "Konut", "Saglik" değerlerinden oluşan dizi. "araç/araba sigortası" -> ["Kasko","Trafik"],
               "ev/konut/DASK" -> ["Konut"], "sağlık" -> ["Saglik"]. Tür belirtilmemişse boş dizi.
-            - yenilemeDurumu: "SuresiDoldu" (süresi dolmuş, bitmiş, geçmiş), "Yaklasiyor" (yenilemesi yaklaşan, yakında bitecek),
+            - yenilemeDurumu: "SuresiDoldu" (süresi dolmuş, bitmiş, geçmiş), "Yaklasiyor" (yenilemesi yaklaşan),
               "Aktif" (bitişine 30 günden fazla olan, yürürlükte uzun süre devam eden) ya da null.
-              Yalnızca soruda bu durumlardan biri açıkça geçiyorsa doldur. Soruda bir süre ("bu ay", "15 gün içinde")
+              Yalnızca soruda bu durumlardan biri açıkça geçiyorsa doldur. Soruda bir süre ("bu ay", "15 gün içinde", "acil")
               verilmişse onu gunIcindeBitenler'e yaz ve yenilemeDurumu'nu null bırak.
-            - gunIcindeBitenler: "X gün içinde biten/bitecek" -> X. Bugün {{bugun.ToString("d MMMM yyyy dddd", Turkce)}}.
-              "bu hafta" -> pazar gününe kalan gün, "bu ay" -> ayın son gününe kalan gün, "önümüzdeki ay/1 ay" -> 30,
-              "2 hafta" -> 14. Sayı olarak yaz. Kesin süre yoksa null.
+            - gunIcindeBitenler: bitişine en fazla kaç gün kalmış poliçeler. Bugün {{bugun.ToString("d MMMM yyyy dddd", Turkce)}}.
+              Şu ifadeleri tam olarak bu sayılara çevir:
+                "X gün içinde biten/bitecek" -> X
+                "acil", "acilen", "yakında bitecek", "yakında yenilenecek", "süresi bitmek üzere" -> {{AcilGun}}
+                "bu hafta" -> {{haftaSonunaKalan}} (pazar gününe kadar)
+                "bu ay" -> {{aySonunaKalan}} (ayın son gününe kadar)
+                "2 hafta" -> 14, "önümüzdeki ay" / "1 ay" -> 30
+              Sayı olarak yaz. Soruda süre yoksa null.
             - enAzPrim / enCokPrim: Türk lirası tutar, sayı olarak ("10 bin" -> 10000, "fazla/üzeri" -> enAzPrim, "az/altı" -> enCokPrim).
+            - Belirsiz ifadelerden sayı uydurma: "pahalı", "ucuz", "yüksek primli", "düşük primli", "büyük", "küçük",
+              "eski", "yeni" gibi kelimelerde tutar ya da gün TAHMİN ETME; ilgili alanı null bırak.
+              Yalnızca soruda açıkça yazan sayıları ve yukarıdaki listedeki ifadeleri kullan.
             - il: Türkiye'deki bir il adı, Türkçe karakterlerle ("izmir" -> "İzmir"). Yoksa null.
             - musteriAdi: soruda adı geçen kişinin adı ve/veya soyadı, ek almadan ("Ayşe'nin" -> "Ayşe"). Yoksa null.
             """;

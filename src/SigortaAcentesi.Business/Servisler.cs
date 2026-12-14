@@ -32,7 +32,7 @@ public class Servisler
         Taksitler = new TaksitServisi(new EfRepository<Taksit>(baglamUretici, "Taksit"), policeRepository);
         YapayZeka = new GeminiYapayZekaServisi(ayarlar.YapayZeka);
 
-        _veritabaniKurucu = new VeritabaniKurucu(baglamUretici);
+        _veritabaniKurucu = new VeritabaniKurucu(baglamUretici, ayarlar.BaglantiDizesi);
     }
 
     public UygulamaAyarlari Ayarlar { get; }
