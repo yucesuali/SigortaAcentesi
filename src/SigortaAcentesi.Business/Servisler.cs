@@ -1,4 +1,5 @@
-﻿using SigortaAcentesi.Business.VarlikServisleri;
+﻿using SigortaAcentesi.Business.Raporlar;
+using SigortaAcentesi.Business.VarlikServisleri;
 using SigortaAcentesi.Business.YapayZeka;
 using SigortaAcentesi.Data;
 using SigortaAcentesi.Data.Ayarlar;
@@ -31,6 +32,7 @@ public class Servisler
         Hasarlar = new HasarServisi(new HasarRepository(baglamUretici), policeRepository);
         Taksitler = new TaksitServisi(new EfRepository<Taksit>(baglamUretici, "Taksit"), policeRepository);
         YapayZeka = new GeminiYapayZekaServisi(ayarlar.YapayZeka);
+        Ozet = new OzetServisi(Policeler);
 
         _veritabaniKurucu = new VeritabaniKurucu(baglamUretici, ayarlar.BaglantiDizesi);
     }
@@ -46,6 +48,9 @@ public class Servisler
     public HasarServisi Hasarlar { get; }
 
     public TaksitServisi Taksitler { get; }
+
+    /// <summary>Özet sayfasının sayıları (kartlar, göstergeler, grafikler).</summary>
+    public OzetServisi Ozet { get; }
 
     /// <summary>Yapay zeka desteği. Arayüz yalnızca IYapayZekaServisi arayüzünü bilir, sağlayıcıyı bilmez.</summary>
     public IYapayZekaServisi YapayZeka { get; }

@@ -24,7 +24,6 @@ public static class Simgeler
     public const string Sil = "svgimages/icon%20builder/actions_delete.svg";
     public const string Yenile = "svgimages/icon%20builder/actions_refresh.svg";
     public const string Excel = "svgimages/export/exporttoxlsx.svg";
-    public const string Yakinda = "svgimages/icon%20builder/actions_clock.svg";
     public const string Detay = "svgimages/business%20objects/bo_mydetails.svg";
     public const string KartGorunumu = "svgimages/layout/flowlayout.svg";
     public const string ListeGorunumu = "svgimages/icon%20builder/actions_list.svg";
@@ -53,6 +52,7 @@ public static class Simgeler
     public const string Sms = "svgimages/outlook%20inspired/glyph_message.svg";
     public const string Eposta = "svgimages/outlook%20inspired/glyph_mail.svg";
     public const string Kopyala = "svgimages/icon%20builder/actions_copy.svg";
+    public const string BelgeYazdir = "svgimages/icon%20builder/actions_print.svg";
 
     // Poliçe satırı durum ikonları (yeşil / sarı / kırmızı / gri; renkler temanın paletinden gelir).
     public const string DurumAktif = "svgimages/xaf/state_validation_valid.svg";

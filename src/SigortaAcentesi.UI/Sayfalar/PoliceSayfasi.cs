@@ -7,16 +7,17 @@ using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid.ViewInfo;
+using DevExpress.XtraReports.UI;
 using SigortaAcentesi.Business;
 using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Exceptions;
 using SigortaAcentesi.Domain.Filtreler;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
-using SigortaAcentesi.UI.Formlar;
-using SigortaAcentesi.UI.Sihirbaz;
-
 using SigortaAcentesi.UI.Bilesenler;
+using SigortaAcentesi.UI.Formlar;
+using SigortaAcentesi.UI.Raporlar;
+using SigortaAcentesi.UI.Sihirbaz;
 
 namespace SigortaAcentesi.UI.Sayfalar;
 
@@ -72,8 +73,44 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
             }
         });
 
+        Cubuk.DugmeEkle("Belge Yazdır", Simgeler.BelgeYazdir, async (_, _) => await BelgeYazdirAsync());
+
         KolonlariOlustur();
         YapayZekaAramasiniKur();
+    }
+
+    /// <summary>
+    /// Seçili poliçenin belgesini (XtraReport) önizleme penceresinde açar. Önizlemeden yazdırılabilir ya da
+    /// PDF olarak kaydedilebilir. Poliçe, taksitleri güncel olsun diye veritabanından yeniden okunur.
+    /// </summary>
+    private async Task BelgeYazdirAsync()
+    {
+        if (SeciliKayit() is not Police secili)
+        {
+            Mesajlar.Uyari(FindForm(), "Lütfen belgesi yazdırılacak poliçeyi seçin.");
+            return;
+        }
+
+        try
+        {
+            UseWaitCursor = true;
+            Police police = await _servisler.Policeler.GetirAsync(secili.Id);
+            UseWaitCursor = false;
+
+            using var belge = new PoliceBelgesi(police);
+            using var arac = new ReportPrintTool(belge);
+            arac.PreviewForm.Text = $"Poliçe Belgesi · {police.PoliceNo}";
+            arac.PreviewForm.WindowState = FormWindowState.Maximized;
+            arac.ShowPreviewDialog();
+        }
+        catch (Exception ex)
+        {
+            Mesajlar.Hata(FindForm(), ex);
+        }
+        finally
+        {
+            UseWaitCursor = false;
+        }
     }
 
     protected override string ExcelDosyaAdi => "Policeler";

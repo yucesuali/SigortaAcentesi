@@ -44,8 +44,8 @@ public class AnaForm : FluentDesignForm
         _icerik.Dock = DockStyle.Fill;
         _icerik.Controls.Add(_cerceve);
 
-        SayfaEkle("Özet", Simgeler.Ozet, new YakindaSayfasi("Özet", Simgeler.Ozet));
-        AccordionControlElement policeOgesi = SayfaEkle("Poliçeler", Simgeler.Policeler, new PoliceSayfasi(servisler));
+        AccordionControlElement ozetOgesi = SayfaEkle("Özet", Simgeler.Ozet, new OzetSayfasi(servisler));
+        SayfaEkle("Poliçeler", Simgeler.Policeler, new PoliceSayfasi(servisler));
         SayfaEkle("Yenileme Takvimi", Simgeler.Takvim, new YenilemeTakvimiSayfasi(servisler));
         SayfaEkle("Müşteriler", Simgeler.Musteriler, new MusteriSayfasi(servisler));
         SayfaEkle("Temsilciler", Simgeler.Temsilciler, new TemsilciSayfasi(servisler));
@@ -65,8 +65,8 @@ public class AnaForm : FluentDesignForm
         _icerik.ResumeLayout(false);
         ResumeLayout(false);
 
-        // Uygulama Poliçeler sayfasıyla açılır.
-        Shown += async (_, _) => await SayfayaGitAsync(policeOgesi);
+        // Uygulama Özet sayfasıyla açılır.
+        Shown += async (_, _) => await SayfayaGitAsync(ozetOgesi);
     }
 
     private void BaslikCubugunuOlustur()

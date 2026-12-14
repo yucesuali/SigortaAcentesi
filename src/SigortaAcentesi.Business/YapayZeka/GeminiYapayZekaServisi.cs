@@ -273,6 +273,7 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
               "turler": [],
               "yenilemeDurumu": null,
               "gunIcindeBitenler": null,
+              "suresiDolanlarDahil": false,
               "enAzPrim": null,
               "enCokPrim": null,
               "il": null,
@@ -289,11 +290,14 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
             - gunIcindeBitenler: bitişine en fazla kaç gün kalmış poliçeler. Bugün {{bugun.ToString("d MMMM yyyy dddd", Turkce)}}.
               Şu ifadeleri tam olarak bu sayılara çevir:
                 "X gün içinde biten/bitecek" -> X
-                "acil", "acilen", "yakında bitecek", "yakında yenilenecek", "süresi bitmek üzere" -> {{AcilGun}}
+                "acil", "acilen", "acil yenilenecek" -> {{AcilGun}} ve suresiDolanlarDahil = true
+                "yakında bitecek", "yakında yenilenecek", "süresi bitmek üzere" -> {{AcilGun}}
                 "bu hafta" -> {{haftaSonunaKalan}} (pazar gününe kadar)
                 "bu ay" -> {{aySonunaKalan}} (ayın son gününe kadar)
                 "2 hafta" -> 14, "önümüzdeki ay" / "1 ay" -> 30
               Sayı olarak yaz. Soruda süre yoksa null.
+            - suresiDolanlarDahil: true yalnızca "acil" anlamındaki sorularda (süresi zaten dolmuş poliçeler en aciliyle
+              birlikte listelensin diye). Diğer tüm durumlarda false.
             - enAzPrim / enCokPrim: Türk lirası tutar, sayı olarak ("10 bin" -> 10000, "fazla/üzeri" -> enAzPrim, "az/altı" -> enCokPrim).
             - Belirsiz ifadelerden sayı uydurma: "pahalı", "ucuz", "yüksek primli", "düşük primli", "büyük", "küçük",
               "eski", "yeni" gibi kelimelerde tutar ya da gün TAHMİN ETME; ilgili alanı null bırak.
@@ -320,6 +324,7 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
         if (yanit.GunIcindeBitenler is decimal gun && gun >= 0 && gun <= PoliceFiltresi.EnFazlaGun)
         {
             filtre.GunIcindeBitenler = (int)Math.Round(gun);
+            filtre.SuresiDolanlarDahil = yanit.SuresiDolanlarDahil == true;
         }
 
         // Yapay zekanın verdiği sınırlar doğrulanır: negatif olan atılır, ters verilmişse yer değiştirilir.

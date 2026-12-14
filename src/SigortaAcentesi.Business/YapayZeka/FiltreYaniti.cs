@@ -12,6 +12,8 @@ internal class FiltreYaniti
 
     public decimal? GunIcindeBitenler { get; set; }
 
+    public bool? SuresiDolanlarDahil { get; set; }
+
     public decimal? EnAzPrim { get; set; }
 
     public decimal? EnCokPrim { get; set; }

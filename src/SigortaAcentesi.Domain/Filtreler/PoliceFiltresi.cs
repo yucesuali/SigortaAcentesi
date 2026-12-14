@@ -29,7 +29,7 @@ public class PoliceFiltresi
 
     public YenilemeDurumu? YenilemeDurumu { get; set; }
 
-    /// <summary>Bitişine en fazla bu kadar gün kalmış (süresi henüz dolmamış) poliçeler.</summary>
+    /// <summary>Bitişine en fazla bu kadar gün kalmış poliçeler (süresi dolmuşlar yalnızca SuresiDolanlarDahil ise).</summary>
     public int? GunIcindeBitenler
     {
         get => _gunIcindeBitenler;
@@ -37,6 +37,12 @@ public class PoliceFiltresi
             ? Kontrol.Aralikta(gun, 0, EnFazlaGun, nameof(GunIcindeBitenler), "Gün sayısı")
             : null;
     }
+
+    /// <summary>
+    /// true ise GunIcindeBitenler'e ek olarak süresi dolmuş poliçeler de uyar ("acil": süresi dolmuş ya da
+    /// birkaç gün içinde bitecek). GunIcindeBitenler boşsa etkisizdir.
+    /// </summary>
+    public bool SuresiDolanlarDahil { get; set; }
 
     public decimal? EnAzPrim
     {
@@ -88,7 +94,7 @@ public class PoliceFiltresi
 
         return (_turler.Count == 0 || _turler.Contains(police.PoliceTuru))
             && (YenilemeDurumu is not { } durum || police.YenilemeDurumu == durum)
-            && (GunIcindeBitenler is not { } gun || (police.KalanGun >= 0 && police.KalanGun <= gun))
+            && (GunIcindeBitenler is not { } gun || ((police.KalanGun >= 0 || SuresiDolanlarDahil) && police.KalanGun <= gun))
             && (EnAzPrim is not { } enAz || police.Prim >= enAz)
             && (EnCokPrim is not { } enCok || police.Prim <= enCok)
             && (Il is null || Iceriyor(police.Musteri?.Il, Il))
@@ -111,7 +117,9 @@ public class PoliceFiltresi
 
         if (GunIcindeBitenler is { } gun)
         {
-            olcutler[FiltreOlcutu.GunIcindeBitenler] = $"{gun} gün içinde bitecek";
+            olcutler[FiltreOlcutu.GunIcindeBitenler] = SuresiDolanlarDahil
+                ? $"Süresi dolmuş veya {gun} gün içinde bitecek"
+                : $"{gun} gün içinde bitecek";
         }
 
         if (EnAzPrim is { } enAz)
@@ -150,6 +158,7 @@ public class PoliceFiltresi
                 break;
             case FiltreOlcutu.GunIcindeBitenler:
                 _gunIcindeBitenler = null;
+                SuresiDolanlarDahil = false;
                 break;
             case FiltreOlcutu.EnAzPrim:
                 _enAzPrim = null;

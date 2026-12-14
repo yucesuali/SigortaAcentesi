@@ -31,10 +31,10 @@ public class YenilemeTakvimiSayfasi : TemelSayfa
     // Etiket -> randevu rengi. Türler sabit, ayırt edilebilir tonlarda; süresi dolmuş kırmızı, yenilenmiş gri.
     private static readonly Dictionary<TakvimEtiketi, Color> EtiketRenkleri = new()
     {
-        [TakvimEtiketi.Kasko] = Color.FromArgb(66, 133, 244),
-        [TakvimEtiketi.Trafik] = Color.FromArgb(142, 92, 214),
-        [TakvimEtiketi.Konut] = Color.FromArgb(230, 150, 20),
-        [TakvimEtiketi.Saglik] = Color.FromArgb(22, 161, 108),
+        [TakvimEtiketi.Kasko] = TurRenkleri.Renk(PoliceTuru.Kasko),
+        [TakvimEtiketi.Trafik] = TurRenkleri.Renk(PoliceTuru.Trafik),
+        [TakvimEtiketi.Konut] = TurRenkleri.Renk(PoliceTuru.Konut),
+        [TakvimEtiketi.Saglik] = TurRenkleri.Renk(PoliceTuru.Saglik),
         [TakvimEtiketi.SuresiDoldu] = Color.FromArgb(234, 33, 65),
         [TakvimEtiketi.Yenilendi] = Color.FromArgb(150, 150, 150)
     };
