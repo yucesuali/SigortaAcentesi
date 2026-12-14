@@ -209,6 +209,8 @@ public class PoliceSihirbazi : XtraForm
             }
             else
             {
+                // Prim seçilen sayıda aylık taksite bölünür; ilk vade poliçenin başlangıcıdır.
+                police.Taksitlendir(_donemAdimi.TaksitSayisi, police.BaslangicTarihi);
                 await _servisler.Policeler.EkleAsync(police);
             }
 

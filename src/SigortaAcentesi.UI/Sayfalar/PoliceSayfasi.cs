@@ -11,6 +11,7 @@ using SigortaAcentesi.Business;
 using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
+using SigortaAcentesi.UI.Formlar;
 using SigortaAcentesi.UI.Sihirbaz;
 
 using SigortaAcentesi.UI.Bilesenler;
@@ -50,10 +51,34 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         : base("Poliçeler", servisler.Policeler, "Ara (poliçe no, müşteri, plaka...)")
     {
         _servisler = servisler;
+
+        Cubuk.DugmeEkle("Detay", Simgeler.Detay, async (_, _) =>
+        {
+            if (SeciliKayit() is Police police)
+            {
+                await KayitAcAsync(police);
+            }
+            else
+            {
+                Mesajlar.Uyari(FindForm(), "Lütfen bir poliçe seçin.");
+            }
+        });
+
         KolonlariOlustur();
     }
 
     protected override string ExcelDosyaAdi => "Policeler";
+
+    /// <summary>Satıra çift tıklamak poliçe detayını (taksitler ve hasarlar) açar; düzenleme "Düzenle" düğmesiyledir.</summary>
+    protected override async Task KayitAcAsync(Police police)
+    {
+        using var detay = new PoliceDetayFormu(_servisler, police.Id);
+        detay.ShowDialog(FindForm());
+        if (detay.PoliceDegisti)
+        {
+            await YenileAsync(police.Id);
+        }
+    }
 
     /// <summary>Yeni poliçe ve düzenleme 3 adımlı sihirbazla yapılır.</summary>
     protected override Police? DuzenlemeFormunuAc(Police? police)

@@ -46,4 +46,14 @@ public class SaglikPolice : Police
     }
 
     public override string OzetBilgi() => $"{SigortaliYasi} yaş, {KapsamTuru.Metin()}";
+
+    /// <summary>Sigortalının yaşı her yıl değiştiği için yenilemede kapsam türü karşılaştırılır.</summary>
+    protected override string YenilemeAnahtari() => KapsamTuru.ToString();
+
+    /// <summary>Yenilemede sigortalı, iki dönem arasındaki yıl farkı kadar yaşlanır; prim yeni yaşla hesaplanır.</summary>
+    protected override void YenilemeyeHazirla(Police onceki)
+    {
+        int gecenYil = Math.Max(0, BaslangicTarihi.Year - onceki.BaslangicTarihi.Year);
+        SigortaliYasi = Math.Min(100, SigortaliYasi + gecenYil);
+    }
 }

@@ -59,4 +59,19 @@ public class TrafikPolice : Police
         Math.Round(TabanPrimler[AracTipi] * KademeKatsayilari[HasarsizlikKademesi], 2);
 
     public override string OzetBilgi() => $"{Plaka} - {AracTipi.Metin()}, {HasarsizlikKademesi}. kademe";
+
+    /// <summary>Kademe yıldan yıla değiştiği için yenilemede aracı plaka tanımlar.</summary>
+    protected override string YenilemeAnahtari() => Plaka;
+
+    /// <summary>
+    /// Yenilemede hasarsızlık kademesi güncellenir: önceki dönemde onaylanan hasar varsa bir kademe düşer,
+    /// yoksa bir kademe yükselir (0 ile 7 arasında kalır).
+    /// </summary>
+    protected override void YenilemeyeHazirla(Police onceki)
+    {
+        bool hasarliDonem = onceki.Hasarlar.Any(h => h.Durum == HasarDurumu.Onaylandi);
+        HasarsizlikKademesi = hasarliDonem
+            ? Math.Max(EnDusukKademe, HasarsizlikKademesi - 1)
+            : Math.Min(EnYuksekKademe, HasarsizlikKademesi + 1);
+    }
 }

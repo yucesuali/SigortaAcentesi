@@ -15,6 +15,9 @@ public abstract class Police : Varlik, IRaporlanabilir
     /// <summary>Bitişe bu kadar gün veya daha az kalan poliçe "Yaklaşıyor" sayılır.</summary>
     public const int YenilemeUyariGunu = 30;
 
+    /// <summary>Bir poliçenin primi en fazla bu kadar taksite bölünebilir.</summary>
+    public const int EnFazlaTaksit = 12;
+
     private string _policeNo = string.Empty;
     private DateTime _baslangicTarihi;
     private DateTime _bitisTarihi;
@@ -112,6 +115,91 @@ public abstract class Police : Varlik, IRaporlanabilir
     public void PrimiGuncelle() => Prim = PrimHesapla();
 
     public void IptalEt() => Durum = PoliceDurumu.Iptal;
+
+    /// <summary>
+    /// Primi verilen sayıda eşit taksite böler; vadeler ilk vadeden başlayarak birer ay arayla gelir.
+    /// Yuvarlama farkı son taksite eklenir, böylece taksitlerin toplamı her zaman prime eşittir.
+    /// Ödenmiş taksiti olan poliçenin ödeme planı değiştirilemez.
+    /// </summary>
+    public void Taksitlendir(int taksitSayisi, DateTime ilkVade)
+    {
+        Kontrol.Aralikta(taksitSayisi, 1, EnFazlaTaksit, nameof(Taksitler), "Taksit sayısı");
+
+        if (Taksitler.Any(t => t.OdendiMi))
+        {
+            throw new IsKuraliException(
+                $"{PoliceNo} numaralı poliçenin ödenmiş taksiti olduğu için ödeme planı yeniden oluşturulamaz.");
+        }
+
+        if (Prim <= 0)
+        {
+            throw new GecersizVeriException(nameof(Prim), "Taksitlendirmek için önce prim girilmelidir.");
+        }
+
+        decimal taksitTutari = Math.Round(Prim / taksitSayisi, 2);
+        Taksitler = Enumerable.Range(1, taksitSayisi)
+            .Select(no => new Taksit
+            {
+                PoliceId = Id,
+                TaksitNo = no,
+                VadeTarihi = ilkVade.Date.AddMonths(no - 1),
+                Tutar = no == taksitSayisi ? Prim - taksitTutari * (taksitSayisi - 1) : taksitTutari
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Prototype: bu poliçenin müşterisi, temsilcisi ve sigorta konusuyla, verilen başlangıçtan itibaren
+    /// bir yıllık yeni bir poliçe üretir. Türe özgü alanlar kopyalanır, alt sınıf yenilemeye özgü
+    /// değişikliği <see cref="YenilemeyeHazirla"/> içinde yapar ve prim yeni bilgilere göre yeniden hesaplanır.
+    /// Ödeme planı önceki poliçedeki taksit sayısıyla kurulur.
+    /// </summary>
+    public Police YenilemeOlustur(string yeniPoliceNo, DateTime baslangic)
+    {
+        if (Durum == PoliceDurumu.Iptal)
+        {
+            throw new IsKuraliException($"{PoliceNo} numaralı poliçe iptal edildiği için yenilenemez.");
+        }
+
+        // Yüzeysel kopya türe özgü alanları (plaka, bina değeri ...) taşır; ilişkiler ve kimlik sıfırlanır.
+        var yeni = (Police)MemberwiseClone();
+        yeni.Id = 0;
+        yeni.Musteri = null;
+        yeni.Temsilci = null;
+        yeni.Hasarlar = [];
+        yeni.Taksitler = [];
+        yeni.Durum = PoliceDurumu.Aktif;
+        yeni.PoliceNo = yeniPoliceNo;
+        yeni.DonemBelirle(baslangic, baslangic.Date.AddYears(1));
+
+        yeni.YenilemeyeHazirla(this);
+        yeni.PrimiGuncelle();
+        yeni.Taksitlendir(Math.Max(1, Taksitler.Count), yeni.BaslangicTarihi);
+        return yeni;
+    }
+
+    /// <summary>Bu poliçe, verilen poliçenin yenilemesi mi? (aynı müşteri ve sigorta konusu, onun bitişinden sonra başlar)</summary>
+    public bool YenilemesiMi(Police onceki) =>
+        Id != onceki.Id
+        && Durum == PoliceDurumu.Aktif
+        && PoliceTuru == onceki.PoliceTuru
+        && MusteriId == onceki.MusteriId
+        && BaslangicTarihi >= onceki.BitisTarihi.AddDays(-YenilemeUyariGunu)
+        && YenilemeAnahtari() == onceki.YenilemeAnahtari();
+
+    /// <summary>
+    /// Yenilemede değişmeyen sigorta konusu; iki poliçenin aynı şeyi sigortaladığını anlamak için kullanılır.
+    /// Varsayılan özet bilgidir; özetinde yıldan yıla değişen bilgi olan türler bunu ezer.
+    /// </summary>
+    protected virtual string YenilemeAnahtari() => OzetBilgi();
+
+    /// <summary>
+    /// Yenileme kopyası oluşturulurken, prim hesaplanmadan önce çağrılır. Türe özgü yenileme kuralları
+    /// (örnek: trafik hasarsızlık kademesinin değişmesi) burada uygulanır.
+    /// </summary>
+    protected virtual void YenilemeyeHazirla(Police onceki)
+    {
+    }
 
     public virtual string RaporSatiri() =>
         $"{PoliceNo} | {TurAdi} | {Musteri?.TamAd ?? "-"} | {OzetBilgi()} | " +

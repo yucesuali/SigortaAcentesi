@@ -1,5 +1,6 @@
 ﻿using DevExpress.Images;
 using DevExpress.Utils.Svg;
+using SigortaAcentesi.Domain.Enumlar;
 
 namespace SigortaAcentesi.UI;
 
@@ -39,6 +40,12 @@ public static class Simgeler
     public const string Iptal = "svgimages/icon%20builder/actions_remove.svg";
     public const string Hesapla = "svgimages/icon%20builder/business_calculator.svg";
 
+    public const string Taksitler = "svgimages/icon%20builder/business_money.svg";
+    public const string OdendiIsaretle = "svgimages/outlook%20inspired/paymentpaid.svg";
+    public const string OdemeyiGeriAl = "svgimages/outlook%20inspired/paymentunpaid.svg";
+    public const string Taksitlendir = "svgimages/outlook%20inspired/payment.svg";
+    public const string PoliceYenile = "svgimages/icon%20builder/actions_reload.svg";
+
     // Poliçe satırı durum ikonları (yeşil / sarı / kırmızı / gri; renkler temanın paletinden gelir).
     public const string DurumAktif = "svgimages/xaf/state_validation_valid.svg";
     public const string DurumYaklasiyor = "svgimages/xaf/state_validation_warning.svg";
@@ -46,4 +53,14 @@ public static class Simgeler
     public const string DurumIptal = "svgimages/xaf/state_validation_skipped.svg";
 
     public static SvgImage Getir(string yol) => ImageResourceCache.Default.GetSvgImage(yol);
+
+    /// <summary>Poliçe türünün simgesi.</summary>
+    public static string Tur(PoliceTuru tur) => tur switch
+    {
+        PoliceTuru.Kasko => Kasko,
+        PoliceTuru.Trafik => Trafik,
+        PoliceTuru.Konut => Konut,
+        PoliceTuru.Saglik => Saglik,
+        _ => Policeler
+    };
 }

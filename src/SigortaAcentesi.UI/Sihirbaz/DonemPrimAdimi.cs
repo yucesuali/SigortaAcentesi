@@ -21,7 +21,9 @@ public class DonemPrimAdimi : SihirbazAdimi
     private readonly DateEdit _bitis = Editorler.TarihKutusu();
     private readonly SpinEdit _prim = Editorler.ParaKutusu();
     private readonly SimpleButton _primiHesapla = new() { Text = "Primi Hesapla" };
+    private readonly SpinEdit _taksitSayisi = Editorler.TamSayiKutusu(1, Police.EnFazlaTaksit);
     private readonly LabelControl _ozet = new();
+    private LayoutControlItem? _taksitOgesi;
     private bool _dolduruluyor;
 
     public DonemPrimAdimi()
@@ -31,6 +33,8 @@ public class DonemPrimAdimi : SihirbazAdimi
         Alan(_baslangic, nameof(Police.BaslangicTarihi), "Başlangıç tarihi girilmelidir.");
         Alan(_bitis, nameof(Police.BitisTarihi), "Bitiş tarihi girilmelidir.");
         Alan(_prim, nameof(Police.Prim), "Prim girilmeli ya da \"Primi Hesapla\" ile hesaplanmalıdır.");
+        Alan(_taksitSayisi, nameof(Police.Taksitler), "Taksit sayısı girilmelidir (peşin için 1).");
+        _taksitSayisi.EditValue = 1;
 
         _primiHesapla.ImageOptions.SvgImage = Simgeler.Getir(Simgeler.Hesapla);
         _primiHesapla.ImageOptions.SvgImageSize = new Size(18, 18);
@@ -45,7 +49,7 @@ public class DonemPrimAdimi : SihirbazAdimi
             }
         };
 
-        foreach (BaseEdit editor in new BaseEdit[] { _policeNo, _baslangic, _bitis, _prim })
+        foreach (BaseEdit editor in new BaseEdit[] { _policeNo, _baslangic, _bitis, _prim, _taksitSayisi })
         {
             editor.EditValueChanged += (_, _) =>
             {
@@ -85,6 +89,17 @@ public class DonemPrimAdimi : SihirbazAdimi
         _prim.ErrorText = string.Empty;
     }
 
+    /// <summary>Yeni poliçede primin bölüneceği taksit sayısı (1 = peşin).</summary>
+    public int TaksitSayisi => Editorler.TamSayi(_taksitSayisi);
+
+    /// <summary>
+    /// Düzenlemede taksit sayısı buradan değiştirilmez (ödenmiş taksitler olabilir);
+    /// ödeme planı poliçe detayındaki "Taksitlendir" ile yeniden kurulur.
+    /// </summary>
+    private bool TaksitAlaniGorunur => _taksitOgesi?.Visibility != LayoutVisibility.Never;
+
+    protected override bool DogrulanmaliMi(BaseEdit editor) => editor != _taksitSayisi || TaksitAlaniGorunur;
+
     public override void PoliceyeAktar(Police police)
     {
         police.PoliceNo = _policeNo.Text;
@@ -110,6 +125,8 @@ public class DonemPrimAdimi : SihirbazAdimi
         _baslangic.EditValue = police.BaslangicTarihi;
         _bitis.EditValue = police.BitisTarihi;
         _prim.EditValue = police.Prim;
+        _taksitSayisi.EditValue = police.Taksitler.Count;
+        _taksitOgesi!.Visibility = LayoutVisibility.Never;
         _dolduruluyor = false;
     }
 
@@ -133,6 +150,7 @@ public class DonemPrimAdimi : SihirbazAdimi
         string durum = donemVar ? DurumMetni(police) : "<color=gray>-</color>";
         string prim = police.Prim > 0 ? $"<size=+6><b>{police.Prim:n2} ₺</b></size>" : "<color=gray>hesaplanmadı</color>";
         string no = string.IsNullOrWhiteSpace(police.PoliceNo) ? "<color=gray>numara yok</color>" : police.PoliceNo;
+        string odeme = OdemeMetni(police.Prim);
 
         _ozet.Text =
             $"<size=+8><b>{police.TurAdi} Poliçesi</b></size><br>" +
@@ -142,7 +160,28 @@ public class DonemPrimAdimi : SihirbazAdimi
             $"<b>Sigorta konusu</b><br>{konu}<br><br>" +
             $"<b>Dönem</b><br>{donem}<br><br>" +
             $"<b>Yenileme durumu</b><br>{durum}<br><br>" +
-            $"<b>Prim</b><br>{prim}";
+            $"<b>Prim</b><br>{prim}<br><br>" +
+            $"<b>Ödeme</b><br>{odeme}";
+    }
+
+    private string OdemeMetni(decimal prim)
+    {
+        int sayi = TaksitSayisi;
+        if (!TaksitAlaniGorunur)
+        {
+            return sayi == 0
+                ? "<color=gray>Ödeme planı yok (poliçe detayından taksitlendirilebilir)</color>"
+                : $"{sayi} taksit <color=gray>(plan poliçe detayından değiştirilir)</color>";
+        }
+
+        if (sayi <= 1)
+        {
+            return "Peşin";
+        }
+
+        return prim > 0
+            ? $"{sayi} taksit × yaklaşık {Math.Round(prim / sayi, 2):n2} ₺ (aylık)"
+            : $"{sayi} taksit (aylık)";
     }
 
     private static string DurumMetni(Police police) => police.YenilemeDurumu switch
@@ -163,6 +202,7 @@ public class DonemPrimAdimi : SihirbazAdimi
         dugmeOgesi.TextVisible = false;
         dugmeOgesi.SizeConstraintsType = SizeConstraintsType.Custom;
         dugmeOgesi.MinSize = dugmeOgesi.MaxSize = new Size(140, 0);
+        _taksitOgesi = sol.AddItem("Taksit Sayısı (1 = peşin)", _taksitSayisi);
 
         var aciklama = new LabelControl
         {

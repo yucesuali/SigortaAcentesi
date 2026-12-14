@@ -169,17 +169,7 @@ public class OrnekVeriEkleyici
         police.Durum = durum;
         police.PrimiGuncelle();
 
-        decimal taksitTutari = Math.Round(police.Prim / taksitSayisi, 2);
-        for (int no = 1; no <= taksitSayisi; no++)
-        {
-            police.Taksitler.Add(new Taksit
-            {
-                TaksitNo = no,
-                VadeTarihi = baslangic.AddMonths(no - 1),
-                // Yuvarlama farkı son taksite eklenir; toplam her zaman prime eşit olur.
-                Tutar = no == taksitSayisi ? police.Prim - taksitTutari * (taksitSayisi - 1) : taksitTutari
-            });
-        }
+        police.Taksitlendir(taksitSayisi, baslangic);
 
         List<Taksit> vadesiGecenler = police.Taksitler.Where(t => t.VadeTarihi < _bugun).ToList();
         foreach (Taksit taksit in vadesiGecenler.Take(vadesiGecenler.Count - gecikmisTaksit))

@@ -33,7 +33,6 @@ public abstract class TemelListeSayfasi<T> : TemelSayfa where T : Varlik
     // Hem liste hem kart görünümü aynı sözlüğü kullanır.
     private readonly Dictionary<string, Func<T, object?>> _hesaplananAlanlar = new();
     private List<T> _kayitlar = new();
-    private bool _yuklendi;
 
     protected TemelListeSayfasi(string baslik, TemelServis<T> servis, string aramaIpucu)
         : base(baslik)
@@ -89,13 +88,11 @@ public abstract class TemelListeSayfasi<T> : TemelSayfa where T : Varlik
 
     private ColumnView AktifGorunum => (ColumnView)Grid.MainView;
 
-    public override async Task SayfaAcildiAsync()
-    {
-        if (!_yuklendi)
-        {
-            await YenileAsync();
-        }
-    }
+    /// <summary>
+    /// Sayfa her açıldığında liste tazelenir (seçili kayıt korunur): başka bir sayfada yapılan değişiklik
+    /// (örnek: takvimden yenilenen poliçe, poliçe detayından eklenen hasar) hemen görünsün.
+    /// </summary>
+    public override Task SayfaAcildiAsync() => YenileAsync();
 
     // ---- Alt sınıfların doldurduğu adımlar ----
 
@@ -200,7 +197,6 @@ public abstract class TemelListeSayfasi<T> : TemelSayfa where T : Varlik
 
             _kayitlar = await KayitlariGetirAsync();
             Grid.DataSource = _kayitlar;
-            _yuklendi = true;
             KayitlarYuklendi(_kayitlar);
 
             if (seciliId is int id)

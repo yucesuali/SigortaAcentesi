@@ -86,6 +86,12 @@ public abstract class TemelDuzenlemeFormu<T> : XtraForm where T : Varlik
     /// </summary>
     protected abstract Task KaydetmeAdimiAsync(T kayit);
 
+    /// <summary>
+    /// Form açılırken, kayıt yüklenmeden önce çağrılır. Seçim listeleri (örnek: hasar formundaki poliçeler)
+    /// servisten burada yüklenir.
+    /// </summary>
+    protected virtual Task HazirlanAsync() => Task.CompletedTask;
+
     /// <summary>Yeni kayıtta editörlere varsayılan değerleri yazar.</summary>
     protected virtual void VarsayilanlariDoldur()
     {
@@ -153,20 +159,23 @@ public abstract class TemelDuzenlemeFormu<T> : XtraForm where T : Varlik
 
     private async Task YukleAsync()
     {
-        if (_kayitId is not int id)
-        {
-            VarsayilanlariDoldur();
-            return;
-        }
-
         try
         {
             UseWaitCursor = true;
             Enabled = false;
 
-            // Listedeki nesne yerine taze bir kopya düzenlenir; vazgeçilirse liste etkilenmez.
-            _kayit = await Servis.GetirAsync(id);
-            FormuDoldur(_kayit);
+            await HazirlanAsync();
+
+            if (_kayitId is int id)
+            {
+                // Listedeki nesne yerine taze bir kopya düzenlenir; vazgeçilirse liste etkilenmez.
+                _kayit = await Servis.GetirAsync(id);
+                FormuDoldur(_kayit);
+            }
+            else
+            {
+                VarsayilanlariDoldur();
+            }
         }
         catch (Exception ex)
         {

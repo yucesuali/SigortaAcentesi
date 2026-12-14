@@ -132,3 +132,4 @@ docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı 
 - ✅ Adım 5 — Poliçe formu: 3 adımlı sihirbaz, PoliceFabrikasi, adım adım doğrulama
 - ✅ Adım 6 — Yenileme renkleri (DXSkinColors), satır durum ikonu, tema ve palet kaydı
 - ✅ Adım 7 — Müşteri/temsilci kart görünümü (TileView), generic temel liste sayfası, soyut düzenleme formu, müşteri detayı
+- ✅ Adım 8 — Hasar Dosyaları sayfası ve HasarFormu, poliçe detayında taksitler (ödendi işaretleme, taksitlendirme), Yenileme Takvimi (SchedulerControl) ve poliçe yenileme

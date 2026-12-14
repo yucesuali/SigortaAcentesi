@@ -15,9 +15,25 @@ public class HasarServisi : TemelServis<HasarKaydi>
         _policeRepository = policeRepository;
     }
 
+    /// <summary>Hasar dosyaları poliçe ve müşteri bilgisiyle, en yeni hasar önce.</summary>
+    public override async Task<List<HasarKaydi>> TumunuGetirAsync() =>
+        (await Repository.TumunuGetirAsync()).OrderByDescending(h => h.HasarTarihi).ToList();
+
+    /// <summary>Hasar durumu -> dosya sayısı (her durum sözlükte yer alır, dosyası olmayanlar 0).</summary>
+    public static Dictionary<HasarDurumu, int> DurumaGoreSayilar(IEnumerable<HasarKaydi> hasarlar)
+    {
+        Dictionary<HasarDurumu, int> sayilar = Enum.GetValues<HasarDurumu>().ToDictionary(d => d, _ => 0);
+        foreach (HasarKaydi hasar in hasarlar)
+        {
+            sayilar[hasar.Durum]++;
+        }
+
+        return sayilar;
+    }
+
     /// <summary>
-    /// İş kuralları: iptal edilmiş poliçeye yeni hasar eklenemez;
-    /// hasar tarihi poliçenin başlangıç ve bitiş tarihleri arasında olmalıdır.
+    /// İş kuralları: iptal edilmiş poliçeye yeni hasar eklenemez; hasar tarihi poliçenin başlangıç ve
+    /// bitiş tarihleri arasında olmalıdır; yalnızca onaylanmış hasar dosyasına ödeme yapılabilir.
     /// </summary>
     protected override async Task DogrulaAsync(HasarKaydi hasar, bool yeniKayit)
     {
@@ -35,6 +51,15 @@ public class HasarServisi : TemelServis<HasarKaydi>
             throw new GecersizVeriException(
                 nameof(HasarKaydi.HasarTarihi),
                 $"Hasar tarihi poliçe dönemi içinde olmalıdır ({police.BaslangicTarihi:dd.MM.yyyy} - {police.BitisTarihi:dd.MM.yyyy}).");
+        }
+
+        if (hasar.OdenenTutar > 0 && hasar.Durum != HasarDurumu.Onaylandi)
+        {
+            throw new GecersizVeriException(
+                nameof(HasarKaydi.OdenenTutar),
+                hasar.Durum == HasarDurumu.Reddedildi
+                    ? "Reddedilen hasar dosyasına ödeme yapılamaz."
+                    : "Ödeme girilebilmesi için hasar dosyasının durumu \"Onaylandı\" olmalıdır.");
         }
     }
 }

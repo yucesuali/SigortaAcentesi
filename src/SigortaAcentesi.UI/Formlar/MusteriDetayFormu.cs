@@ -56,8 +56,8 @@ public class MusteriDetayFormu : XtraForm
         _sekmeler.Dock = DockStyle.Fill;
         _sekmeler.TabPages.AddRange([_policeSekmesi, _hasarSekmesi]);
 
-        PoliceTablosunuKur(SaltOkunurTablo(_policeGrid, _policeSekmesi));
-        HasarTablosunuKur(SaltOkunurTablo(_hasarGrid, _hasarSekmesi));
+        PoliceTablosunuKur(Tablolar.SaltOkunur(_policeGrid, _policeSekmesi));
+        HasarTablosu.KolonlariKur(Tablolar.SaltOkunur(_hasarGrid, _hasarSekmesi), policeNoGoster: true);
 
         PanelControl alt = Editorler.DugmePaneli();
         SimpleButton kapat = Editorler.Dugme(new SimpleButton(), "Kapat", Simgeler.Iptal, DockStyle.Right, (_, _) => Close());
@@ -172,16 +172,16 @@ public class MusteriDetayFormu : XtraForm
 
     private void PoliceTablosunuKur(GridView v)
     {
-        GridColumn policeNo = Kolon(v, nameof(Police.PoliceNo), "Poliçe No", 105);
-        Kolon(v, nameof(Police.TurAdi), "Tür", 65);
-        GridColumn ozet = Kolon(v, "Ozet", "Özet", 260);
+        GridColumn policeNo = Tablolar.Kolon(v, nameof(Police.PoliceNo), "Poliçe No", 105);
+        Tablolar.Kolon(v, nameof(Police.TurAdi), "Tür", 65);
+        GridColumn ozet = Tablolar.Kolon(v, "Ozet", "Özet", 260);
         ozet.UnboundType = UnboundColumnType.String;
-        KolonBicimi.Tarih(Kolon(v, nameof(Police.BaslangicTarihi), "Başlangıç", 85));
-        KolonBicimi.Tarih(Kolon(v, nameof(Police.BitisTarihi), "Bitiş", 85));
-        GridColumn prim = Kolon(v, nameof(Police.Prim), "Prim", 100);
+        KolonBicimi.Tarih(Tablolar.Kolon(v, nameof(Police.BaslangicTarihi), "Başlangıç", 85));
+        KolonBicimi.Tarih(Tablolar.Kolon(v, nameof(Police.BitisTarihi), "Bitiş", 85));
+        GridColumn prim = Tablolar.Kolon(v, nameof(Police.Prim), "Prim", 100);
         KolonBicimi.Para(prim);
-        Kolon(v, $"{nameof(Police.Temsilci)}.{nameof(Temsilci.TamAd)}", "Temsilci", 120);
-        GridColumn durum = Kolon(v, "DurumMetni", "Durum", 90);
+        Tablolar.Kolon(v, $"{nameof(Police.Temsilci)}.{nameof(Temsilci.TamAd)}", "Temsilci", 120);
+        GridColumn durum = Tablolar.Kolon(v, "DurumMetni", "Durum", 90);
         durum.UnboundType = UnboundColumnType.String;
 
         policeNo.Summary.Add(SummaryItemType.Count, policeNo.FieldName, "{0} poliçe");
@@ -196,56 +196,5 @@ public class MusteriDetayFormu : XtraForm
                     : p.Durum == PoliceDurumu.Iptal ? p.Durum.Metin() : p.YenilemeDurumu.Metin();
             }
         };
-    }
-
-    private void HasarTablosunuKur(GridView v)
-    {
-        GridColumn policeNo = Kolon(v, $"{nameof(HasarKaydi.Police)}.{nameof(Police.PoliceNo)}", "Poliçe No", 105);
-        KolonBicimi.Tarih(Kolon(v, nameof(HasarKaydi.HasarTarihi), "Hasar Tarihi", 90));
-        Kolon(v, nameof(HasarKaydi.Aciklama), "Açıklama", 300);
-        GridColumn talep = Kolon(v, nameof(HasarKaydi.TalepEdilenTutar), "Talep Edilen", 110);
-        GridColumn odenen = Kolon(v, nameof(HasarKaydi.OdenenTutar), "Ödenen", 110);
-        KolonBicimi.Para(talep);
-        KolonBicimi.Para(odenen);
-        GridColumn durum = Kolon(v, "DurumMetni", "Durum", 90);
-        durum.UnboundType = UnboundColumnType.String;
-
-        policeNo.Summary.Add(SummaryItemType.Count, policeNo.FieldName, "{0} hasar");
-        talep.Summary.Add(SummaryItemType.Sum, talep.FieldName, "{0:n2} ₺");
-        odenen.Summary.Add(SummaryItemType.Sum, odenen.FieldName, "{0:n2} ₺");
-
-        v.CustomUnboundColumnData += (_, e) =>
-        {
-            if (e.IsGetData && e.Row is HasarKaydi h)
-            {
-                e.Value = h.Durum.Metin();
-            }
-        };
-    }
-
-    private static GridView SaltOkunurTablo(GridControl grid, XtraTabPage sekme)
-    {
-        var v = new GridView(grid);
-        grid.Dock = DockStyle.Fill;
-        grid.MainView = v;
-        grid.ViewCollection.Add(v);
-        v.OptionsBehavior.AutoPopulateColumns = false;
-        v.OptionsBehavior.Editable = false;
-        v.OptionsDetail.EnableMasterViewMode = false;
-        v.OptionsView.ShowGroupPanel = false;
-        v.OptionsView.ShowFooter = true;
-        v.OptionsView.ShowIndicator = false;
-        v.OptionsSelection.EnableAppearanceFocusedCell = false;
-        v.FocusRectStyle = DrawFocusRectStyle.RowFullFocus;
-        v.RowHeight = 26;
-        sekme.Controls.Add(grid);
-        return v;
-    }
-
-    private static GridColumn Kolon(GridView v, string alan, string baslik, int genislik)
-    {
-        GridColumn kolon = v.Columns.AddVisible(alan, baslik);
-        kolon.Width = genislik;
-        return kolon;
     }
 }

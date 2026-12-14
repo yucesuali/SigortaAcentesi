@@ -26,8 +26,8 @@ public class Servisler
         Policeler = new PoliceServisi(policeRepository);
         Musteriler = new MusteriServisi(new EfRepository<Musteri>(baglamUretici, "Müşteri"), policeRepository);
         Temsilciler = new TemsilciServisi(new EfRepository<Temsilci>(baglamUretici, "Temsilci"), policeRepository);
-        Hasarlar = new HasarServisi(new EfRepository<HasarKaydi>(baglamUretici, "Hasar"), policeRepository);
-        Taksitler = new TaksitServisi(new EfRepository<Taksit>(baglamUretici, "Taksit"));
+        Hasarlar = new HasarServisi(new HasarRepository(baglamUretici), policeRepository);
+        Taksitler = new TaksitServisi(new EfRepository<Taksit>(baglamUretici, "Taksit"), policeRepository);
 
         _veritabaniKurucu = new VeritabaniKurucu(baglamUretici);
     }
