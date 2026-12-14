@@ -133,3 +133,4 @@ docs/PROMPTLAR.md dosyasındaki adımlar sırayla yapılır. Tamamlanan adımı 
 - ✅ Adım 6 — Yenileme renkleri (DXSkinColors), satır durum ikonu, tema ve palet kaydı
 - ✅ Adım 7 — Müşteri/temsilci kart görünümü (TileView), generic temel liste sayfası, soyut düzenleme formu, müşteri detayı
 - ✅ Adım 8 — Hasar Dosyaları sayfası ve HasarFormu, poliçe detayında taksitler (ödendi işaretleme, taksitlendirme), Yenileme Takvimi (SchedulerControl) ve poliçe yenileme
+- ✅ Adım 9 — Yapay zeka: IYapayZekaServisi + Gemini (OpenAI uyumlu uç nokta), doğal dille poliçe arama (PoliceFiltresi + ölçüt etiketleri), yenileme hatırlatma SMS/e-posta penceresi, YapayZekaException ile Türkçe hata yönetimi

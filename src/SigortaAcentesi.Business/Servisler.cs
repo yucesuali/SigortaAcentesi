@@ -1,7 +1,9 @@
 ﻿using SigortaAcentesi.Business.VarlikServisleri;
+using SigortaAcentesi.Business.YapayZeka;
 using SigortaAcentesi.Data;
 using SigortaAcentesi.Data.Ayarlar;
 using SigortaAcentesi.Data.Repositoryler;
+using SigortaAcentesi.Domain.Arayuzler;
 using SigortaAcentesi.Domain.Varliklar;
 
 namespace SigortaAcentesi.Business;
@@ -28,6 +30,7 @@ public class Servisler
         Temsilciler = new TemsilciServisi(new EfRepository<Temsilci>(baglamUretici, "Temsilci"), policeRepository);
         Hasarlar = new HasarServisi(new HasarRepository(baglamUretici), policeRepository);
         Taksitler = new TaksitServisi(new EfRepository<Taksit>(baglamUretici, "Taksit"), policeRepository);
+        YapayZeka = new GeminiYapayZekaServisi(ayarlar.YapayZeka);
 
         _veritabaniKurucu = new VeritabaniKurucu(baglamUretici);
     }
@@ -43,6 +46,9 @@ public class Servisler
     public HasarServisi Hasarlar { get; }
 
     public TaksitServisi Taksitler { get; }
+
+    /// <summary>Yapay zeka desteği. Arayüz yalnızca IYapayZekaServisi arayüzünü bilir, sağlayıcıyı bilmez.</summary>
+    public IYapayZekaServisi YapayZeka { get; }
 
     /// <summary>appsettings.json'u okuyarak servisleri oluşturur.</summary>
     public static Servisler Olustur() => new(UygulamaAyarlari.Yukle());

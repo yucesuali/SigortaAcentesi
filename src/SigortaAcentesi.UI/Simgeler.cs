@@ -46,6 +46,14 @@ public static class Simgeler
     public const string Taksitlendir = "svgimages/outlook%20inspired/payment.svg";
     public const string PoliceYenile = "svgimages/icon%20builder/actions_reload.svg";
 
+    public const string YapayZeka = "svgimages/miscellaneous/ai.svg";
+    public const string Sor = "svgimages/icon%20builder/actions_send.svg";
+    public const string OlcutKaldir = "svgimages/outlook%20inspired/close.svg";
+    public const string HatirlatmaMesaji = "svgimages/outlook%20inspired/glyph_message.svg";
+    public const string Sms = "svgimages/outlook%20inspired/glyph_message.svg";
+    public const string Eposta = "svgimages/outlook%20inspired/glyph_mail.svg";
+    public const string Kopyala = "svgimages/icon%20builder/actions_copy.svg";
+
     // Poliçe satırı durum ikonları (yeşil / sarı / kırmızı / gri; renkler temanın paletinden gelir).
     public const string DurumAktif = "svgimages/xaf/state_validation_valid.svg";
     public const string DurumYaklasiyor = "svgimages/xaf/state_validation_warning.svg";

@@ -9,6 +9,8 @@ using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid.ViewInfo;
 using SigortaAcentesi.Business;
 using SigortaAcentesi.Domain.Enumlar;
+using SigortaAcentesi.Domain.Exceptions;
+using SigortaAcentesi.Domain.Filtreler;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
 using SigortaAcentesi.UI.Formlar;
@@ -46,6 +48,12 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     private const decimal CubukEnCok = 180m;
 
     private readonly Servisler _servisler;
+    private readonly ButtonEdit _soruKutusu = new();
+    private readonly OlcutEtiketleri _etiketler = new();
+
+    // Yapay zekanın son sorudan çıkardığı filtre; null ise tüm poliçeler görünür.
+    private PoliceFiltresi? _filtre;
+    private string _sorulanSoru = string.Empty;
 
     public PoliceSayfasi(Servisler servisler)
         : base("Poliçeler", servisler.Policeler, "Ara (poliçe no, müşteri, plaka...)")
@@ -65,6 +73,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         });
 
         KolonlariOlustur();
+        YapayZekaAramasiniKur();
     }
 
     protected override string ExcelDosyaAdi => "Policeler";
@@ -99,6 +108,114 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
             $"30 gün içinde bitecek: {aktifler.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor)}     " +
             $"Süresi dolmuş: {aktifler.Count(p => p.YenilemeDurumu == YenilemeDurumu.SuresiDoldu)}     " +
             $"İptal: {policeler.Count(p => p.Durum == PoliceDurumu.Iptal)}";
+        EtiketleriGuncelle();
+    }
+
+    // ---- Yapay zeka ile doğal dille arama ----
+
+    /// <summary>
+    /// İşlem çubuğuna "Yapay zekaya sor" kutusu, listenin üstüne ölçüt etiketleri eklenir. Yapay zeka cümleyi
+    /// PoliceFiltresi'ne çevirir; hangi satırın görüneceğine PoliceFiltresi.Uyuyor karar verir.
+    /// </summary>
+    private void YapayZekaAramasiniKur()
+    {
+        _soruKutusu.Width = 360;
+        _soruKutusu.Height = 34;
+        _soruKutusu.Margin = new Padding(18, 0, 0, 0);
+        _soruKutusu.Properties.AutoHeight = false;
+        _soruKutusu.Properties.NullValuePrompt = "Yapay zekaya sor: İzmir'deki süresi dolmuş kaskolar...";
+        _soruKutusu.Properties.Buttons.Clear();
+        var sorDugmesi = new EditorButton(ButtonPredefines.Glyph) { ToolTip = "Sor (Enter)" };
+        sorDugmesi.ImageOptions.SvgImage = Simgeler.Getir(Simgeler.Sor);
+        sorDugmesi.ImageOptions.SvgImageSize = new Size(18, 18);
+        _soruKutusu.Properties.Buttons.Add(sorDugmesi);
+        _soruKutusu.ButtonClick += async (_, _) => await SorAsync();
+        _soruKutusu.KeyDown += async (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                await SorAsync();
+            }
+        };
+        Cubuk.KontrolEkle(_soruKutusu);
+
+        _etiketler.OlcutKaldirildi += (_, olcut) =>
+        {
+            _filtre?.Kaldir(olcut);
+            FiltreyiUygula();
+        };
+        _etiketler.Temizlendi += (_, _) =>
+        {
+            _filtre = null;
+            _soruKutusu.EditValue = null;
+            FiltreyiUygula();
+        };
+
+        // Etiket çubuğu işlem çubuğunun hemen altına yerleşsin (dock sırası: Cubuk en üstte, sonra etiketler).
+        Controls.Add(_etiketler);
+        Controls.SetChildIndex(_etiketler, Controls.GetChildIndex(Cubuk));
+
+        // Satır görünürlüğüne yalnızca filtre nesnesi karar verir.
+        Liste.CustomRowFilter += (_, e) =>
+        {
+            if (_filtre is not null && Grid.DataSource is IList<Police> policeler && e.ListSourceRow < policeler.Count &&
+                !_filtre.Uyuyor(policeler[e.ListSourceRow]))
+            {
+                e.Visible = false;
+                e.Handled = true;
+            }
+        };
+    }
+
+    private async Task SorAsync()
+    {
+        string soru = _soruKutusu.Text.Trim();
+        if (soru.Length == 0)
+        {
+            Mesajlar.Uyari(FindForm(), "Lütfen yapay zekaya bir soru yazın. Örnek: \"30 gün içinde bitecek trafik poliçeleri\"");
+            return;
+        }
+
+        _soruKutusu.Enabled = false;
+        try
+        {
+            _filtre = await Cubuk.BekleAsync("Soru yorumlanıyor...",
+                () => _servisler.YapayZeka.PoliceFiltresiOlusturAsync(soru));
+            _sorulanSoru = soru;
+            FiltreyiUygula();
+        }
+        catch (YapayZekaException ex)
+        {
+            Mesajlar.IsKurali(FindForm(), ex.Message, "Yapay Zeka");
+        }
+        catch (Exception ex)
+        {
+            Mesajlar.Hata(FindForm(), ex);
+        }
+        finally
+        {
+            _soruKutusu.Enabled = true;
+            _soruKutusu.Focus();
+        }
+    }
+
+    private void FiltreyiUygula()
+    {
+        if (_filtre?.BosMu == true)
+        {
+            _filtre = null;
+        }
+
+        Liste.RefreshData();
+        EtiketleriGuncelle();
+    }
+
+    private void EtiketleriGuncelle()
+    {
+        List<Police> policeler = Grid.DataSource as List<Police> ?? new List<Police>();
+        int eslesen = _filtre is null ? policeler.Count : policeler.Count(_filtre.Uyuyor);
+        _etiketler.Goster(_sorulanSoru, _filtre, eslesen, policeler.Count);
     }
 
     private void KolonlariOlustur()

@@ -10,6 +10,7 @@ using DevExpress.XtraScheduler.Drawing;
 using SigortaAcentesi.Business;
 using SigortaAcentesi.Domain.Enumlar;
 using SigortaAcentesi.Domain.Exceptions;
+using SigortaAcentesi.Domain.Modeller;
 using SigortaAcentesi.Domain.Varliklar;
 using SigortaAcentesi.Domain.Yardimcilar;
 using SigortaAcentesi.UI.Bilesenler;
@@ -60,6 +61,7 @@ public class YenilemeTakvimiSayfasi : TemelSayfa
         _cubuk.Arama.Properties.NullValuePrompt = "Listede ara (poliçe no, müşteri...)";
         _cubuk.DugmeEkle("Poliçeyi Yenile", Simgeler.PoliceYenile, async (_, _) => await PoliceyiYenileAsync());
         _cubuk.DugmeEkle("Poliçeyi Aç", Simgeler.Detay, async (_, _) => await SeciliPoliceyiAcAsync());
+        _cubuk.DugmeEkle("Hatırlatma Mesajı", Simgeler.HatirlatmaMesaji, async (_, _) => await HatirlatmaYazAsync());
         _cubuk.DugmeEkle("Yenile", Simgeler.Yenile, async (_, _) => await YukleAsync());
 
         TakvimiKur();
@@ -169,6 +171,35 @@ public class YenilemeTakvimiSayfasi : TemelSayfa
         else
         {
             Mesajlar.Uyari(FindForm(), "Lütfen listeden ya da takvimden bir poliçe seçin.");
+        }
+    }
+
+    /// <summary>
+    /// Seçili poliçenin müşterisi için yapay zekaya kişisel SMS ve e-posta hatırlatması yazdırır.
+    /// Beklerken işlem çubuğunda ilerleme göstergesi döner; hata olursa Türkçe uyarı gösterilir.
+    /// </summary>
+    private async Task HatirlatmaYazAsync()
+    {
+        if (SeciliPolice() is not Police police)
+        {
+            Mesajlar.Uyari(FindForm(), "Lütfen hatırlatma yazılacak poliçeyi sağdaki listeden ya da takvimden seçin.");
+            return;
+        }
+
+        try
+        {
+            HatirlatmaMesaji mesaj = await _cubuk.BekleAsync("Hatırlatma mesajı yazılıyor...",
+                () => _servisler.YapayZeka.HatirlatmaMesajiOlusturAsync(police));
+            using var pencere = new HatirlatmaMesajiFormu(police, mesaj);
+            pencere.ShowDialog(FindForm());
+        }
+        catch (YapayZekaException ex)
+        {
+            Mesajlar.IsKurali(FindForm(), ex.Message, "Yapay Zeka");
+        }
+        catch (Exception ex)
+        {
+            Mesajlar.Hata(FindForm(), ex);
         }
     }
 
