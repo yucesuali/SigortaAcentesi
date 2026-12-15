@@ -1,6 +1,7 @@
 ﻿using DevExpress.XtraEditors;
 using DevExpress.XtraSplashScreen;
 using SigortaAcentesi.Business;
+using SigortaAcentesi.UI.Yerellestirme;
 
 namespace SigortaAcentesi.UI;
 
@@ -10,6 +11,10 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
+
+        // DevExpress'in yerleşik metinleri (menüler, filtre pencereleri, mesaj kutusu düğmeleri,
+        // takvim, rapor önizleme) Türkçe gösterilsin. Formlar oluşturulmadan önce yapılmalı.
+        TurkceYerellestirme.Etkinlestir();
 
         // Yakalanmamış bir hata uygulamayı kapatmasın, kullanıcıya Türkçe gösterilsin.
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

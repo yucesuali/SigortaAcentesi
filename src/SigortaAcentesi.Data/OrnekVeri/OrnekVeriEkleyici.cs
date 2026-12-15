@@ -8,7 +8,7 @@ namespace SigortaAcentesi.Data.OrnekVeri;
 
 /// <summary>
 /// Veritabanı boşsa Elazığ'daki bir acenteye ait örnek kayıtları ekler:
-/// 3 temsilci, 6 müşteri, 12 poliçe, 4 hasar kaydı ve taksitler.
+/// 3 temsilci, 6 müşteri, 20 poliçe (4 tanesi süresi dolup yenilenmiş poliçelerin yeni dönemi), 4 hasar kaydı ve taksitler.
 /// Tarihler bugüne göre hesaplanır; böylece yaklaşan ve süresi dolmuş poliçeler her zaman bulunur.
 /// </summary>
 public class OrnekVeriEkleyici
@@ -148,20 +148,57 @@ public class OrnekVeriEkleyici
             Hazirla(new SaglikPolice { SigortaliYasi = Yas(zeynep.DogumTarihi), KapsamTuru = KapsamTuru.AyaktaVeYatarak },
                 zeynep, elif, kalanGun: 240, taksitSayisi: 6, gecikmisTaksit: 0),
             Hazirla(new SaglikPolice { SigortaliYasi = Yas(fatma.DogumTarihi), KapsamTuru = KapsamTuru.Yatarak },
-                fatma, murat, kalanGun: 17, taksitSayisi: 6, gecikmisTaksit: 0)
+                fatma, murat, kalanGun: 17, taksitSayisi: 6, gecikmisTaksit: 0),
+
+            // Son 12 ayda süresi dolup yenilenmiş poliçeler (eski dönem + yeni dönem). Özet sayfasındaki
+            // yenileme oranı bunlarla anlamlı olur: süresi dolan 6 poliçeden 4'ü yenilenmiş (yaklaşık %67).
+            .. YenilenmisCift(
+                new KaskoPolice { Plaka = "23 ZK 640", MarkaModel = "Honda Civic 1.5 Eco", ModelYili = yil - 4, AracDegeri = 1_250_000m },
+                new KaskoPolice { Plaka = "23 ZK 640", MarkaModel = "Honda Civic 1.5 Eco", ModelYili = yil - 4, AracDegeri = 1_180_000m },
+                zeynep, elif, eskiKalanGun: -45, taksitSayisi: 6),
+            .. YenilenmisCift(
+                new TrafikPolice { Plaka = "23 DE 7310", AracTipi = AracTipi.Otomobil, HasarsizlikKademesi = 3 },
+                new TrafikPolice { Plaka = "23 DE 7310", AracTipi = AracTipi.Otomobil, HasarsizlikKademesi = 4 },
+                emre, ahmet, eskiKalanGun: -100, taksitSayisi: 1),
+            .. YenilenmisCift(
+                new KonutPolice { Adres = "Sürsürü Mah. Şehit Polis Cad. No:21, Merkez/Elazığ", Metrekare = 120, YapiYili = 2015, BinaDegeri = 2_900_000m },
+                new KonutPolice { Adres = "Sürsürü Mah. Şehit Polis Cad. No:21, Merkez/Elazığ", Metrekare = 120, YapiYili = 2015, BinaDegeri = 3_100_000m },
+                mustafa, elif, eskiKalanGun: -170, taksitSayisi: 2),
+            .. YenilenmisCift(
+                new SaglikPolice { SigortaliYasi = Yas(ayse.DogumTarihi) - 1, KapsamTuru = KapsamTuru.AyaktaVeYatarak },
+                new SaglikPolice { SigortaliYasi = Yas(ayse.DogumTarihi), KapsamTuru = KapsamTuru.AyaktaVeYatarak },
+                ayse, ahmet, eskiKalanGun: -260, taksitSayisi: 4)
         ];
     }
 
     /// <summary>
-    /// Poliçeyi bir yıllık döneme yerleştirir, primini kendi kuralıyla hesaplar ve taksitlerini oluşturur.
-    /// Vadesi geçen taksitler ödenmiş sayılır; yalnız sondaki "gecikmisTaksit" kadarı ödenmemiş kalır.
+    /// Süresi dolmuş bir poliçe ve onun yenilemesi: yeni dönem eskinin bitişinde başlar ve bir yıl sürer.
+    /// Müşteri, tür ve sigorta konusu aynı olduğu için Police.YenilemesiMi bu çifti yenileme olarak tanır.
     /// </summary>
+    private Police[] YenilenmisCift(Police eski, Police yeni, Musteri musteri, Temsilci temsilci,
+        int eskiKalanGun, int taksitSayisi)
+    {
+        Hazirla(eski, musteri, temsilci, eskiKalanGun, taksitSayisi, gecikmisTaksit: 0);
+        DonemeYerlestir(yeni, musteri, temsilci, eski.BitisTarihi, eski.BitisTarihi.AddYears(1),
+            taksitSayisi, gecikmisTaksit: 0, PoliceDurumu.Aktif);
+        return [eski, yeni];
+    }
+
+    /// <summary>Poliçeyi bitişine "kalanGun" kalan bir yıllık döneme yerleştirir.</summary>
     private Police Hazirla(Police police, Musteri musteri, Temsilci temsilci, int kalanGun,
         int taksitSayisi, int gecikmisTaksit, PoliceDurumu durum = PoliceDurumu.Aktif)
     {
         DateTime bitis = _bugun.AddDays(kalanGun);
-        DateTime baslangic = bitis.AddYears(-1);
+        return DonemeYerlestir(police, musteri, temsilci, bitis.AddYears(-1), bitis, taksitSayisi, gecikmisTaksit, durum);
+    }
 
+    /// <summary>
+    /// Poliçeyi verilen döneme yerleştirir, primini kendi kuralıyla hesaplar ve taksitlerini oluşturur.
+    /// Vadesi geçen taksitler ödenmiş sayılır; yalnız sondaki "gecikmisTaksit" kadarı ödenmemiş kalır.
+    /// </summary>
+    private Police DonemeYerlestir(Police police, Musteri musteri, Temsilci temsilci, DateTime baslangic, DateTime bitis,
+        int taksitSayisi, int gecikmisTaksit, PoliceDurumu durum)
+    {
         police.DonemBelirle(baslangic, bitis);
         police.PoliceNo = $"{TurOneki(police)}-{baslangic.Year}-{++_policeSirasi:D4}";
         police.Musteri = musteri;

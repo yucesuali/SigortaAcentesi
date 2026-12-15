@@ -16,8 +16,8 @@ namespace SigortaAcentesi.UI.Raporlar;
 /// </summary>
 public class PoliceBelgesi : XtraReport
 {
-    public const string AcenteAdi = "Sigorta Acentesi";
-    private const string AcenteAltBaslik = "Poliçe Takip Otomasyonu";
+    public const string AcenteAdi = "Yücesu Sigorta Aracılık Hizmetleri";
+    private const string AcenteAltBaslik = "Sigorta Acentesi · Elazığ";
 
     // A4 genişliği (827) - kenar boşlukları (2 x 50); birim: inçin yüzde biri.
     private const float Genislik = 727f;
@@ -56,18 +56,18 @@ public class PoliceBelgesi : XtraReport
     {
         var bant = new ReportHeaderBand { HeightF = 96f };
 
-        bant.Controls.Add(Etiket(AcenteAdi.ToUpper(Turkce), 0, 0, 420, 34, 20f, kalin: true, Vurgu));
-        bant.Controls.Add(Etiket(AcenteAltBaslik, 0, 36, 420, 20, 9.5f, renk: Soluk));
+        bant.Controls.Add(Etiket(AcenteAdi.ToUpper(Turkce), 0, 2, 480, 30, 15f, kalin: true, Vurgu));
+        bant.Controls.Add(Etiket(AcenteAltBaslik, 0, 34, 480, 20, 9.5f, renk: Soluk));
 
-        XRLabel belgeAdi = Etiket("POLİÇE BELGESİ", 420, 0, 307, 30, 15f, kalin: true);
+        XRLabel belgeAdi = Etiket("POLİÇE BELGESİ", 480, 0, 247, 30, 15f, kalin: true);
         belgeAdi.TextAlignment = TextAlignment.TopRight;
         bant.Controls.Add(belgeAdi);
 
-        XRLabel numara = Etiket($"No: {_police.PoliceNo}", 420, 32, 307, 20, 10.5f, kalin: true, Vurgu);
+        XRLabel numara = Etiket($"No: {_police.PoliceNo}", 480, 32, 247, 20, 10.5f, kalin: true, Vurgu);
         numara.TextAlignment = TextAlignment.TopRight;
         bant.Controls.Add(numara);
 
-        XRLabel duzenleme = Etiket($"Düzenleme tarihi: {DateTime.Today.ToString("dd.MM.yyyy", Turkce)}", 420, 54, 307, 18, 8.5f, renk: Soluk);
+        XRLabel duzenleme = Etiket($"Düzenleme tarihi: {DateTime.Today.ToString("dd.MM.yyyy", Turkce)}", 480, 54, 247, 18, 8.5f, renk: Soluk);
         duzenleme.TextAlignment = TextAlignment.TopRight;
         bant.Controls.Add(duzenleme);
 

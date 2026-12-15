@@ -4,6 +4,7 @@ using DevExpress.XtraBars.FluentDesignSystem;
 using DevExpress.XtraBars.Navigation;
 using SigortaAcentesi.Business;
 using SigortaAcentesi.UI.Sayfalar;
+using SigortaAcentesi.UI.Yerellestirme;
 
 namespace SigortaAcentesi.UI;
 
@@ -79,6 +80,7 @@ public class AnaForm : FluentDesignForm
         _baslikCubugu.Items.AddRange(new BarItem[] { temaSecimi, paletSecimi });
         _baslikCubugu.TitleItemLinks.Add(temaSecimi);
         _baslikCubugu.TitleItemLinks.Add(paletSecimi);
+        PaletGrubuAdlari.Bagla(paletSecimi);
     }
 
     private void MenuyuOlustur()
