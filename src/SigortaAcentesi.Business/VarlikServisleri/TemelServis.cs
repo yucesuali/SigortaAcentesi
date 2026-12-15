@@ -33,7 +33,7 @@ public abstract class TemelServis<T> where T : Varlik
         await Repository.EkleAsync(varlik);
     }
 
-    public async Task GuncelleAsync(T varlik)
+    public virtual async Task GuncelleAsync(T varlik)
     {
         await DogrulaAsync(varlik, yeniKayit: false);
         await Repository.GuncelleAsync(varlik);

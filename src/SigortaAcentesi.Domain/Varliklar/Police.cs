@@ -149,6 +149,45 @@ public abstract class Police : Varlik, IRaporlanabilir
     }
 
     /// <summary>
+    /// Prim değiştiğinde ödeme planını yeni prime uydurur: ödenmiş taksitler olduğu gibi kalır, primin kalan
+    /// kısmı ödenmemiş taksitlere eşit bölünür (yuvarlama farkı sonuncuya). Plan zaten prime eşitse ya da
+    /// poliçenin ödeme planı yoksa bir şey yapılmaz. Tutarı değişen taksitleri döndürür.
+    /// </summary>
+    public List<Taksit> OdemePlaniniPrimeUydur()
+    {
+        if (Taksitler.Count == 0 || Taksitler.Sum(t => t.Tutar) == Prim)
+        {
+            return [];
+        }
+
+        decimal odenen = Taksitler.Where(t => t.OdendiMi).Sum(t => t.Tutar);
+        List<Taksit> odenmemisler = Taksitler.Where(t => !t.OdendiMi).OrderBy(t => t.TaksitNo).ToList();
+
+        if (odenmemisler.Count == 0)
+        {
+            throw new IsKuraliException(
+                $"{PoliceNo} numaralı poliçenin tüm taksitleri ödendiği için primi değiştirilemez.");
+        }
+
+        decimal kalan = Prim - odenen;
+        if (kalan <= 0)
+        {
+            throw new IsKuraliException(
+                $"{PoliceNo} numaralı poliçede {odenen:n2} ₺ ödenmiş; prim bu tutarın üzerinde olmalıdır.");
+        }
+
+        decimal taksitTutari = Math.Round(kalan / odenmemisler.Count, 2);
+        for (int i = 0; i < odenmemisler.Count; i++)
+        {
+            odenmemisler[i].Tutar = i == odenmemisler.Count - 1
+                ? kalan - taksitTutari * (odenmemisler.Count - 1)
+                : taksitTutari;
+        }
+
+        return odenmemisler;
+    }
+
+    /// <summary>
     /// Prototype: bu poliçenin müşterisi, temsilcisi ve sigorta konusuyla, verilen başlangıçtan itibaren
     /// bir yıllık yeni bir poliçe üretir. Türe özgü alanlar kopyalanır, alt sınıf yenilemeye özgü
     /// değişikliği <see cref="YenilemeyeHazirla"/> içinde yapar ve prim yeni bilgilere göre yeniden hesaplanır.

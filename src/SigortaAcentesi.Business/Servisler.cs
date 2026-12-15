@@ -25,12 +25,13 @@ public class Servisler
         Func<SigortaDbContext> baglamUretici = () => SigortaDbContext.Olustur(ayarlar.BaglantiDizesi);
 
         var policeRepository = new PoliceRepository(baglamUretici);
+        var taksitRepository = new EfRepository<Taksit>(baglamUretici, "Taksit");
 
-        Policeler = new PoliceServisi(policeRepository);
+        Policeler = new PoliceServisi(policeRepository, taksitRepository);
         Musteriler = new MusteriServisi(new EfRepository<Musteri>(baglamUretici, "Müşteri"), policeRepository);
         Temsilciler = new TemsilciServisi(new EfRepository<Temsilci>(baglamUretici, "Temsilci"), policeRepository);
         Hasarlar = new HasarServisi(new HasarRepository(baglamUretici), policeRepository);
-        Taksitler = new TaksitServisi(new EfRepository<Taksit>(baglamUretici, "Taksit"), policeRepository);
+        Taksitler = new TaksitServisi(taksitRepository, policeRepository);
         YapayZeka = new GeminiYapayZekaServisi(ayarlar.YapayZeka);
         Ozet = new OzetServisi(Policeler);
 

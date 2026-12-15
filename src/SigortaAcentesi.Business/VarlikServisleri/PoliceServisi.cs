@@ -7,9 +7,27 @@ namespace SigortaAcentesi.Business.VarlikServisleri;
 
 public class PoliceServisi : TemelServis<Police>
 {
-    public PoliceServisi(IRepository<Police> repository)
+    private readonly IRepository<Taksit> _taksitRepository;
+
+    public PoliceServisi(IRepository<Police> repository, IRepository<Taksit> taksitRepository)
         : base(repository, "Poliçe")
     {
+        _taksitRepository = taksitRepository;
+    }
+
+    /// <summary>
+    /// Poliçeyi günceller. Prim değiştiyse ödeme planı yeni prime uydurulur (ödenmiş taksitlere dokunulmaz)
+    /// ve tutarı değişen taksitler de kaydedilir; böylece taksitlerin toplamı her zaman prime eşit kalır.
+    /// </summary>
+    public override async Task GuncelleAsync(Police police)
+    {
+        List<Taksit> degisenTaksitler = police.OdemePlaniniPrimeUydur();
+        await base.GuncelleAsync(police);
+
+        foreach (Taksit taksit in degisenTaksitler)
+        {
+            await _taksitRepository.GuncelleAsync(taksit);
+        }
     }
 
     // Poliçe numarası biçimi: ÖNEK-YIL-SIRA, örnek KS-2026-0013. Sıra tüm türlerde ortaktır.

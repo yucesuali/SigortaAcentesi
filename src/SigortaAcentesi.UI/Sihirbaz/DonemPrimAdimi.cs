@@ -104,6 +104,35 @@ public class DonemPrimAdimi : SihirbazAdimi
     {
         police.PoliceNo = _policeNo.Text;
 
+        // Dönem ve prim ayrı ayrı aktarılır: biri hatalıysa diğeri yine de özete yansır.
+        // Kayıt sırasında ilk hata kullanıcıya gösterilsin diye sonda fırlatılır.
+        GecersizVeriException? ilkHata = null;
+        try
+        {
+            DonemiAktar(police);
+        }
+        catch (GecersizVeriException hata)
+        {
+            ilkHata = hata;
+        }
+
+        try
+        {
+            police.Prim = Editorler.Para(_prim);
+        }
+        catch (GecersizVeriException hata)
+        {
+            ilkHata ??= hata;
+        }
+
+        if (ilkHata is not null)
+        {
+            throw ilkHata;
+        }
+    }
+
+    private void DonemiAktar(Police police)
+    {
         if (Editorler.Tarih(_baslangic) is not DateTime baslangic)
         {
             throw new GecersizVeriException(nameof(Police.BaslangicTarihi), "Başlangıç tarihi girilmelidir.");
@@ -115,7 +144,6 @@ public class DonemPrimAdimi : SihirbazAdimi
         }
 
         police.DonemBelirle(baslangic, bitis);
-        police.Prim = Editorler.Para(_prim);
     }
 
     public override void PolicedenDoldur(Police police)
