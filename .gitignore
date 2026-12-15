@@ -33,3 +33,7 @@ secrets.json
 Thumbs.db
 desktop.ini
 .DS_Store
+
+## Yapay zeka asistanı yerel ayarları (depoya gönderilmez)
+CLAUDE.md
+.claude/

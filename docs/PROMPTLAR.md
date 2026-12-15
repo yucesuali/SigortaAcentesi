@@ -13,7 +13,7 @@ Claude Code her adımın sonunda commit atar. Ne yaptığını okuyup anlamaya �
 2. PowerShell'de bu klasöre gir ve Claude Code'u aç:
 
 ```
-cd C:\Users\baki\source\repos\SigortaAcentesi
+cd <proje klasörü>
 claude
 ```
 
@@ -22,7 +22,7 @@ claude
 ## Adım 1 — GitHub hesabı, git kurulumu ve ilk commit
 
 ```
-CLAUDE.md dosyasını oku, özellikle "GitHub hesabı" bölümünü.
+Proje kuralları dosyasını oku, özellikle "GitHub hesabı" bölümünü.
 1. `gh auth status` ile bu bilgisayarda hangi GitHub hesaplarının ekli olduğunu ve hangisinin aktif olduğunu
    göster. Aktif hesap yucesuali değilse `gh auth switch -u yucesuali` ile geç. yucesuali ekli değilse dur ve
    bana `gh auth login` ile giriş yapmamı söyle; ben giriş yapınca devam et.
@@ -37,12 +37,10 @@ CLAUDE.md dosyasını oku, özellikle "GitHub hesabı" bölümünü.
    tamamını (`git log -1 --format=%B`; içinde Claude / Co-Authored-By satırı OLMAMALI) ve repo adresini göster.
 ```
 
-> Proje bitince ya da Baki kendi projesinde çalışacağı zaman: `gh auth switch -u bakibasbay`
-
 ## Adım 2 — Domain katmanı
 
 ```
-CLAUDE.md dosyasını oku. SigortaAcentesi.Domain projesini oluştur:
+Proje kuralları dosyasını oku. SigortaAcentesi.Domain projesini oluştur:
 - Kisi soyut sınıfı (Ad, Soyad, Telefon; setter'larda doğrulama, TamAd, soyut Rol) ve ondan türeyen
   Musteri (TcKimlikNo 11 hane ve sadece rakam, DogumTarihi, Il, Adres, Eposta) ve Temsilci
   (KomisyonOrani 0-100, IseBaslamaTarihi, AktifMi).
@@ -50,7 +48,7 @@ CLAUDE.md dosyasını oku. SigortaAcentesi.Domain projesini oluştur:
   Durum (PoliceDurumu enum: Aktif, Iptal), MusteriId/Musteri, TemsilciId/Temsilci, Hasarlar ve Taksitler
   koleksiyonları. Soyut PoliceTuru, PrimHesapla(), OzetBilgi(). Hesaplanan KalanGun ve YenilemeDurumu
   (enum: Aktif, Yaklasiyor (30 gün ve altı), SuresiDoldu).
-- Alt sınıflar ve PrimHesapla kuralları CLAUDE.md'deki gibi: KaskoPolice (Plaka, MarkaModel, ModelYili,
+- Alt sınıflar ve PrimHesapla kuralları proje kuralları dosyasındaki gibi: KaskoPolice (Plaka, MarkaModel, ModelYili,
   AracDegeri), TrafikPolice (Plaka, AracTipi, HasarsizlikKademesi 0-7), KonutPolice (Adres, Metrekare,
   YapiYili, BinaDegeri), SaglikPolice (SigortaliYasi, KapsamTuru enum).
 - HasarKaydi (OdenenTutar talep edilenden büyük olamaz, Durum enum) ve Taksit (TaksitNo, VadeTarihi, Tutar,
@@ -68,7 +66,7 @@ SigortaAcentesi.Data projesini oluştur:
 - SigortaDbContext: Musteriler, Temsilciler, Policeler, Hasarlar, Taksitler.
 - Her varlık için IEntityTypeConfiguration sınıfları. Police hiyerarşisi TPH, discriminator "PoliceTipi".
   PoliceNo benzersiz indeks, para alanları decimal(18,2), enum'lar string olarak saklansın.
-  Silme davranışları CLAUDE.md'deki gibi (Musteri/Temsilci -> Police Restrict, Police -> Hasar/Taksit Cascade).
+  Silme davranışları proje kuralları dosyasındaki gibi (Musteri/Temsilci -> Police Restrict, Police -> Hasar/Taksit Cascade).
 - EfRepository<T> generic repository (her işlemde kısa ömürlü DbContext, Func<SigortaDbContext> ile),
   DbUpdateException'ı VeriErisimException'a çevirsin. Police için ilişkileri Include eden PoliceRepository.
 - UygulamaAyarlari: appsettings.json'u okusun (bağlantı dizesi + YapayZeka bölümü).
@@ -96,7 +94,7 @@ Derle, çalıştır, poliçelerin listelendiğini kontrol et, commit at.
 ## Adım 4B — Arayüzü yeniden tasarla (Ribbon yerine yan menü)
 
 ```
-CLAUDE.md'deki "Arayüz tasarımı" bölümünü oku. Ana pencereyi Ribbon'dan çıkarıp yeniden tasarla:
+Proje kuralları dosyasındaki "Arayüz tasarımı" bölümünü oku. Ana pencereyi Ribbon'dan çıkarıp yeniden tasarla:
 - AnaForm, FluentDesignForm olsun: solda AccordionControl ile yan menü (Özet, Poliçeler, Yenileme Takvimi,
   Müşteriler, Temsilciler, Hasar Dosyaları), sağda NavigationFrame içinde sayfalar. Her menü öğesinin SVG ikonu olsun,
   menü daraltılabilsin (hamburger düğmesi). Üst başlık çubuğunda uygulama adı ve sağda tema seçimi.
