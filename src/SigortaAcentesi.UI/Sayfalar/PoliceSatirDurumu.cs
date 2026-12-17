@@ -3,8 +3,8 @@
 namespace SigortaAcentesi.UI.Sayfalar;
 
 /// <summary>
-/// Poliçe listesindeki bir satırın görünüm durumu: kayıt durumu (İptal) ile yenileme durumunun
-/// birleşimi. Satır rengi ve satırın solundaki durum ikonu bu değere göre seçilir.
+/// Poliçe listesindeki bir satırın görünüm durumu: kayıt durumu (İptal), yenilemesinin yapılmış
+/// olması (Yenilendi) ve yenileme durumunun birleşimi. Satır rengi ve satırın solundaki durum ikonu bu değere göre seçilir.
 /// </summary>
 public enum PoliceSatirDurumu
 {
@@ -16,6 +16,9 @@ public enum PoliceSatirDurumu
 
     [Display(Name = "Süresi doldu")]
     SuresiDoldu,
+
+    [Display(Name = "Yenilendi")]
+    Yenilendi,
 
     [Display(Name = "İptal edildi")]
     Iptal

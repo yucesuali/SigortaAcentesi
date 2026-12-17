@@ -24,7 +24,7 @@ namespace SigortaAcentesi.UI.Sayfalar;
 /// <summary>
 /// Poliçe listesi: türe göre gruplu, grup satırında poliçe sayısı ve toplam prim,
 /// kalan gün renkli veri çubuğuyla gösterilir. Satırlar yenileme durumuna göre renklenir
-/// (süresi dolmuş kırmızı, 30 gün içinde bitecek turuncu, iptal gri ve üstü çizili) ve
+/// (süresi dolmuş kırmızı, 30 gün içinde bitecek turuncu, yenilenmiş gri, iptal gri ve üstü çizili) ve
 /// solunda durum ikonu bulunur. İşlem çubuğu, yükleme, silme ve Excel'e aktarma ortak
 /// TemelListeSayfasi'ndan gelir; ekleme/düzenleme 3 adımlı poliçe sihirbazıyla yapılır.
 /// </summary>
@@ -33,6 +33,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     private const string OzetAlani = "Ozet";
     private const string DurumAlani = "DurumMetni";
     private const string SatirDurumuAlani = "SatirDurumu";
+    private const string YenilenmisCubukAlani = "YenilenmisKalanGun";
 
     // Satırın solundaki durum ikonları.
     private static readonly Dictionary<PoliceSatirDurumu, string> DurumSimgeleri = new()
@@ -40,6 +41,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         [PoliceSatirDurumu.Aktif] = Simgeler.DurumAktif,
         [PoliceSatirDurumu.Yaklasiyor] = Simgeler.DurumYaklasiyor,
         [PoliceSatirDurumu.SuresiDoldu] = Simgeler.DurumSuresiDoldu,
+        [PoliceSatirDurumu.Yenilendi] = Simgeler.DurumYenilendi,
         [PoliceSatirDurumu.Iptal] = Simgeler.DurumIptal
     };
 
@@ -51,6 +53,9 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     private readonly Servisler _servisler;
     private readonly ButtonEdit _soruKutusu = new();
     private readonly OlcutEtiketleri _etiketler = new();
+
+    // Yenilemesi yapılmış poliçelerin Id'leri; liste her yüklendiğinde yeniden hesaplanır.
+    private HashSet<int> _yenilenmisler = new();
 
     // Yapay zekanın son sorudan çıkardığı filtre; null ise tüm poliçeler görünür.
     private PoliceFiltresi? _filtre;
@@ -137,6 +142,14 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         $"{police.PoliceNo} numaralı {police.TurAdi} poliçesi ({police.Musteri?.TamAd}) silinsin mi?\n\n" +
         $"Poliçeye bağlı {police.Hasarlar.Count} hasar kaydı ve {police.Taksitler.Count} taksit de silinecek. " +
         "Bu işlem geri alınamaz.";
+
+    /// <summary>Satır durumları tabloya bağlanırken hesaplandığı için yenilenmiş poliçeler önceden bulunur.</summary>
+    protected override async Task<List<Police>> KayitlariGetirAsync()
+    {
+        List<Police> policeler = await base.KayitlariGetirAsync();
+        _yenilenmisler = _servisler.Policeler.YenilenmisPoliceler(policeler);
+        return policeler;
+    }
 
     protected override void KayitlarYuklendi(IReadOnlyList<Police> policeler)
     {
@@ -274,7 +287,12 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         GridColumn prim = Kolon(nameof(Police.Prim), "Prim", 110);
         KolonBicimi.Para(prim);
         HesaplananKolon(DurumAlani, "Durum", 95, UnboundColumnType.String,
-            p => p.Durum == PoliceDurumu.Iptal ? p.Durum.Metin() : p.YenilemeDurumu.Metin());
+            p => SatirDurumu(p) switch
+            {
+                PoliceSatirDurumu.Iptal => p.Durum.Metin(),
+                PoliceSatirDurumu.Yenilendi => PoliceSatirDurumu.Yenilendi.Metin(),
+                _ => p.YenilemeDurumu.Metin()
+            });
 
         // Türe göre gruplu açılır; grupta en az günü kalan poliçe en üstte.
         tur.GroupIndex = 0;
@@ -291,10 +309,13 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         SatirRenkleriniEkle(durumIkonu);
     }
 
-    /// <summary>İptal edilmiş poliçe, yenileme durumundan bağımsız olarak "İptal" sayılır.</summary>
-    private static PoliceSatirDurumu SatirDurumu(Police police) =>
-        police.Durum == PoliceDurumu.Iptal
-            ? PoliceSatirDurumu.Iptal
+    /// <summary>
+    /// İptal edilmiş poliçe, yenileme durumundan bağımsız olarak "İptal" sayılır; yenilemesi yapılmış
+    /// poliçe de (takvimdeki gibi) süresi dolmuş ya da yaklaşıyor değil "Yenilendi" görünür.
+    /// </summary>
+    private PoliceSatirDurumu SatirDurumu(Police police) =>
+        police.Durum == PoliceDurumu.Iptal ? PoliceSatirDurumu.Iptal
+            : _yenilenmisler.Contains(police.Id) ? PoliceSatirDurumu.Yenilendi
             : police.YenilemeDurumu switch
             {
                 YenilemeDurumu.SuresiDoldu => PoliceSatirDurumu.SuresiDoldu,
@@ -361,6 +382,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     {
         SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.SuresiDoldu, DXSkinColors.ForeColors.Critical, FontStyle.Regular);
         SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Yaklasiyor, DXSkinColors.ForeColors.Warning, FontStyle.Regular);
+        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Yenilendi, DXSkinColors.ForeColors.DisabledText, FontStyle.Regular);
         SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Iptal, DXSkinColors.ForeColors.DisabledText, FontStyle.Strikeout);
     }
 
@@ -391,35 +413,59 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     /// <summary>
     /// Kalan gün sayı yerine renkli veri çubuğuyla gösterilir: çubuk ne kadar uzunsa bitişe o kadar
     /// çok gün vardır; süresi dolmuş poliçelerde çubuk eksen çizgisinin soluna (kırmızı) uzanır.
-    /// Kesin tarih yandaki Bitiş sütunundadır.
+    /// Yenilenmiş poliçelerde çubuk gridir. Kesin tarih yandaki Bitiş sütunundadır.
     /// </summary>
     private void KalanGunCubugunuEkle(GridColumn kalanGun)
     {
-        var kural = new FormatConditionRuleDataBar
-        {
-            MinimumType = FormatConditionValueType.Number,
-            Minimum = CubukEnAz,
-            MaximumType = FormatConditionValueType.Number,
-            Maximum = CubukEnCok,
-            AllowNegativeAxis = true,
-            DrawAxis = true,
-            ShowBarOnly = true
-        };
-
         // Kalan gün: temanın yeşiliyle uyumlu yeşil; süresi dolmuş: kırmızı.
+        FormatConditionRuleDataBar kural = CubukKurali();
         kural.Appearance.BackColor = Color.FromArgb(120, 200, 160);
         kural.Appearance.BackColor2 = Color.FromArgb(22, 161, 108);
         kural.Appearance.BorderColor = Color.FromArgb(22, 161, 108);
         kural.AppearanceNegative.BackColor = Color.FromArgb(234, 33, 65);
         kural.AppearanceNegative.BackColor2 = Color.FromArgb(245, 140, 150);
         kural.AppearanceNegative.BorderColor = Color.FromArgb(200, 30, 55);
-        kural.AxisColor = Color.Gray;
-
         Liste.FormatRules.Add(new GridFormatRule
         {
             Name = "KalanGunCubugu",
             Column = kalanGun,
             Rule = kural
         });
+
+        // Yenilenmiş poliçenin kalan günü artık takip edilmez: aynı çubuğun üstüne grisi çizilir. Değeri,
+        // yalnızca yenilenmiş poliçelerde dolu olan gizli bir hesaplanan kolondan gelir.
+        GridColumn yenilenmisKalanGun = HesaplananKolon(YenilenmisCubukAlani, kalanGun.Caption, 50, UnboundColumnType.Integer,
+            p => SatirDurumu(p) == PoliceSatirDurumu.Yenilendi ? p.KalanGun : null);
+        yenilenmisKalanGun.Visible = false;
+        yenilenmisKalanGun.OptionsColumn.ShowInCustomizationForm = false;
+
+        FormatConditionRuleDataBar griKural = CubukKurali();
+        foreach (AppearanceObject gorunum in new AppearanceObject[] { griKural.Appearance, griKural.AppearanceNegative })
+        {
+            gorunum.BackColor = Color.FromArgb(170, 170, 170);
+            gorunum.BackColor2 = Color.FromArgb(205, 205, 205);
+            gorunum.BorderColor = Color.FromArgb(150, 150, 150);
+        }
+
+        Liste.FormatRules.Add(new GridFormatRule
+        {
+            Name = "YenilenmisCubugu",
+            Column = yenilenmisKalanGun,
+            ColumnApplyTo = kalanGun,
+            Rule = griKural
+        });
     }
+
+    /// <summary>Kalan gün çubuklarının ortak ölçeği ve ekseni; renkleri çağıran verir.</summary>
+    private static FormatConditionRuleDataBar CubukKurali() => new()
+    {
+        MinimumType = FormatConditionValueType.Number,
+        Minimum = CubukEnAz,
+        MaximumType = FormatConditionValueType.Number,
+        Maximum = CubukEnCok,
+        AllowNegativeAxis = true,
+        DrawAxis = true,
+        ShowBarOnly = true,
+        AxisColor = Color.Gray
+    };
 }

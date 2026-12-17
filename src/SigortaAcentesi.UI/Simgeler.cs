@@ -58,6 +58,7 @@ public static class Simgeler
     public const string DurumAktif = "svgimages/xaf/state_validation_valid.svg";
     public const string DurumYaklasiyor = "svgimages/xaf/state_validation_warning.svg";
     public const string DurumSuresiDoldu = "svgimages/xaf/state_validation_invalid.svg";
+    public const string DurumYenilendi = "svgimages/scheduling/recurrence.svg";
     public const string DurumIptal = "svgimages/xaf/state_validation_skipped.svg";
 
     public static SvgImage Getir(string yol) => ImageResourceCache.Default.GetSvgImage(yol);

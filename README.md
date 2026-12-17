@@ -15,8 +15,8 @@ yaklaşan poliçe yenilemelerinin takibi ve doğal dille arama yapılabilen yapa
 - **Özet sayfası:** aktif poliçe, 30 gün içinde yenilenecek poliçe, açık hasar ve gecikmiş taksit
   kartları; yenileme ve tahsilat oranı göstergeleri; son 12 ayın aylık prim grafiği, türe göre
   dağılım grafiği ve en yakın 5 yenileme.
-- **Poliçeler:** türe göre gruplanan liste. Süresi dolanlar kırmızı, yaklaşanlar turuncu, iptaller
-  üstü çizili gösterilir; kalan gün çubukla belirtilir. Liste filtrelenebilir, aranabilir ve Excel'e
+- **Poliçeler:** türe göre gruplanan liste. Süresi dolanlar kırmızı, yaklaşanlar turuncu, yenilenmiş
+  olanlar gri, iptaller üstü çizili gösterilir; kalan gün çubukla belirtilir. Liste filtrelenebilir, aranabilir ve Excel'e
   aktarılabilir.
 - **3 adımlı poliçe sihirbazı:** müşteri ve temsilci → poliçe türü ve türe özgü bilgiler → dönem,
   prim ve taksit sayısı. Her adım ayrı doğrulanır. "Primi Hesapla" türün kendi kuralını uygular.
