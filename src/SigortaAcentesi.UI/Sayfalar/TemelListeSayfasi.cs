@@ -285,6 +285,9 @@ public abstract class TemelListeSayfasi<T> : TemelSayfa where T : Varlik
         }
     }
 
+    /// <summary>Tabloyu dosyaya yazar. Dosyada tabloya özgü düzeltme gereken sayfalar ezer.</summary>
+    protected virtual void ExceleYaz(string dosyaYolu) => Liste.ExportToXlsx(dosyaYolu);
+
     private void ExceleAktar()
     {
         using var dialog = new XtraSaveFileDialog
@@ -308,7 +311,7 @@ public abstract class TemelListeSayfasi<T> : TemelSayfa where T : Varlik
                 Grid.MainView = Liste;
             }
 
-            Liste.ExportToXlsx(dialog.FileName);
+            ExceleYaz(dialog.FileName);
             if (Mesajlar.Onayla(FindForm(), "Liste Excel dosyasına aktarıldı. Dosya şimdi açılsın mı?", "Excel'e Aktar"))
             {
                 Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });

@@ -127,14 +127,14 @@ public class PoliceDetayFormu : XtraForm
         Text = $"Poliçe Detayı - {p.PoliceNo} ({p.TurAdi})";
         _turSimgesi.SvgImage = Simgeler.Getir(Simgeler.Tur(p.PoliceTuru));
 
-        string durum = p.Durum == PoliceDurumu.Iptal
-            ? "<color=gray><s>İptal edildi</s></color>"
-            : p.YenilemeDurumu switch
-            {
-                YenilemeDurumu.SuresiDoldu => $"<color=red><b>Süresi doldu</b> ({-p.KalanGun} gün önce)</color>",
-                YenilemeDurumu.Yaklasiyor => $"<color=darkorange><b>Yenileme yaklaşıyor</b> ({p.KalanGun} gün kaldı)</color>",
-                _ => $"Aktif ({p.KalanGun} gün kaldı)"
-            };
+        string durum = p.YenilemeDurumu switch
+        {
+            YenilemeDurumu.Iptal => "<color=gray><s>İptal edildi</s></color>",
+            YenilemeDurumu.Yenilendi => $"<color=gray><b>Yenilendi</b> (yeni poliçe: {p.YenilemesiniBul()?.PoliceNo})</color>",
+            YenilemeDurumu.SuresiDoldu => $"<color=red><b>Süresi doldu</b> ({-p.KalanGun} gün önce)</color>",
+            YenilemeDurumu.Yaklasiyor => $"<color=darkorange><b>Yenileme yaklaşıyor</b> ({p.KalanGun} gün kaldı)</color>",
+            _ => $"Aktif ({p.KalanGun} gün kaldı)"
+        };
 
         _bilgi.Text =
             $"<size=+6><b>{p.PoliceNo}</b></size>   <size=+2>{p.TurAdi} Poliçesi</size><br>" +

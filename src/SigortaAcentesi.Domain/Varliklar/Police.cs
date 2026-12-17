@@ -86,8 +86,17 @@ public abstract class Police : Varlik, IRaporlanabilir
     /// <summary>Bitiş tarihine kalan gün; süresi geçmişse negatiftir.</summary>
     public int KalanGun => (BitisTarihi - DateTime.Today).Days;
 
+    /// <summary>İptal edilmemiş ve süresi dolmamış poliçe (yenilenmiş olsa da bitişine kadar yürürlüktedir).</summary>
+    public bool YururlukteMi => Durum == PoliceDurumu.Aktif && KalanGun >= 0;
+
+    /// <summary>
+    /// Poliçenin durumunu veren tek yer; liste, detay, belge, takvim, özet ve yapay zeka araması bunu kullanır.
+    /// İptal her şeyden önce gelir; yenilenmiş poliçe süresi dolmuş ya da yaklaşıyor sayılmaz.
+    /// </summary>
     public YenilemeDurumu YenilemeDurumu =>
-        KalanGun < 0 ? YenilemeDurumu.SuresiDoldu
+        Durum == PoliceDurumu.Iptal ? YenilemeDurumu.Iptal
+        : YenilemesiniBul() is not null ? YenilemeDurumu.Yenilendi
+        : KalanGun < 0 ? YenilemeDurumu.SuresiDoldu
         : KalanGun <= YenilemeUyariGunu ? YenilemeDurumu.Yaklasiyor
         : YenilemeDurumu.Aktif;
 
@@ -227,6 +236,12 @@ public abstract class Police : Varlik, IRaporlanabilir
         && YenilemeAnahtari() == onceki.YenilemeAnahtari();
 
     /// <summary>
+    /// Bu poliçenin yerine düzenlenmiş poliçe; yenilenmediyse null. Müşterinin diğer poliçelerine bakılır;
+    /// PoliceRepository poliçeyi her zaman müşterisi ve onun poliçeleriyle birlikte getirir.
+    /// </summary>
+    public Police? YenilemesiniBul() => Musteri?.Policeler.Find(p => p.YenilemesiMi(this));
+
+    /// <summary>
     /// Yenilemede değişmeyen sigorta konusu; iki poliçenin aynı şeyi sigortaladığını anlamak için kullanılır.
     /// Varsayılan özet bilgidir; özetinde yıldan yıla değişen bilgi olan türler bunu ezer.
     /// </summary>
@@ -242,8 +257,7 @@ public abstract class Police : Varlik, IRaporlanabilir
 
     public virtual string RaporSatiri() =>
         $"{PoliceNo} | {TurAdi} | {Musteri?.TamAd ?? "-"} | {OzetBilgi()} | " +
-        $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy} | {Prim:N2} TL | " +
-        $"{(Durum == PoliceDurumu.Iptal ? Durum.Metin() : YenilemeDurumu.Metin())}";
+        $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy} | {Prim:N2} TL | {YenilemeDurumu.Metin()}";
 
     public override string ToString() => $"{PoliceNo} ({TurAdi})";
 }

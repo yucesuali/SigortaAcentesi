@@ -57,27 +57,12 @@ public class PoliceServisi : TemelServis<Police>
     public override async Task<List<Police>> TumunuGetirAsync() =>
         (await Repository.TumunuGetirAsync()).OrderBy(p => p.BitisTarihi).ToList();
 
-    /// <summary>Verilen poliçelerden yenilemesi yapılmış olanların Id'leri (yenilemesi de listede olmalı).</summary>
-    public HashSet<int> YenilenmisPoliceler(IReadOnlyCollection<Police> policeler) =>
+    /// <summary>Yenilenmesi gereken (süresi dolmuş ya da 30 gün içinde bitecek) poliçeler; bitişi en yakın önce.</summary>
+    public List<Police> YenilenecekPoliceler(IReadOnlyCollection<Police> policeler) =>
         policeler
-            .Where(eski => policeler.Any(yeni => yeni.YenilemesiMi(eski)))
-            .Select(p => p.Id)
-            .ToHashSet();
-
-    /// <summary>
-    /// Yenilenmesi gereken poliçeler: iptal edilmemiş, süresi dolmuş ya da 30 gün içinde bitecek ve
-    /// henüz yenilenmemiş olanlar; bitişi en yakın önce.
-    /// </summary>
-    public List<Police> YenilenecekPoliceler(IReadOnlyCollection<Police> policeler)
-    {
-        HashSet<int> yenilenmisler = YenilenmisPoliceler(policeler);
-        return policeler
-            .Where(p => p.Durum == PoliceDurumu.Aktif
-                        && p.YenilemeDurumu != YenilemeDurumu.Aktif
-                        && !yenilenmisler.Contains(p.Id))
+            .Where(p => p.YenilemeDurumu is YenilemeDurumu.SuresiDoldu or YenilemeDurumu.Yaklasiyor)
             .OrderBy(p => p.BitisTarihi)
             .ToList();
-    }
 
     /// <summary>
     /// Poliçeyi yeniler: aynı müşteri, temsilci ve sigorta konusuyla bir yıllık yeni poliçe oluşturur.
@@ -90,15 +75,14 @@ public class PoliceServisi : TemelServis<Police>
     {
         Police eski = await GetirAsync(policeId);
 
-        if (eski.Durum == PoliceDurumu.Aktif && eski.YenilemeDurumu == YenilemeDurumu.Aktif)
+        if (eski.YenilemeDurumu == YenilemeDurumu.Aktif)
         {
             throw new IsKuraliException(
                 $"{eski.PoliceNo} numaralı poliçenin bitişine {eski.KalanGun} gün var. " +
                 $"Yenileme, bitişe {Police.YenilemeUyariGunu} gün kala yapılabilir.");
         }
 
-        List<Police> tumu = await Repository.TumunuGetirAsync();
-        if (tumu.FirstOrDefault(p => p.YenilemesiMi(eski)) is Police yenilemesi)
+        if (eski.YenilemeDurumu == YenilemeDurumu.Yenilendi && eski.YenilemesiniBul() is Police yenilemesi)
         {
             throw new IsKuraliException(
                 $"{eski.PoliceNo} numaralı poliçe zaten yenilenmiş: {yenilemesi.PoliceNo} " +

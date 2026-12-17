@@ -16,21 +16,22 @@ yaklaşan poliçe yenilemelerinin takibi ve doğal dille arama yapılabilen yapa
   kartları; yenileme ve tahsilat oranı göstergeleri; son 12 ayın aylık prim grafiği, türe göre
   dağılım grafiği ve en yakın 5 yenileme.
 - **Poliçeler:** türe göre gruplanan liste. Süresi dolanlar kırmızı, yaklaşanlar turuncu, yenilenmiş
-  olanlar gri, iptaller üstü çizili gösterilir; kalan gün çubukla belirtilir. Liste filtrelenebilir, aranabilir ve Excel'e
-  aktarılabilir.
+  olanlar gri, iptaller üstü çizili gösterilir; kalan gün çubukla belirtilir. Liste filtrelenebilir,
+  aranabilir ve aynı renklerle Excel'e aktarılabilir.
 - **3 adımlı poliçe sihirbazı:** müşteri ve temsilci → poliçe türü ve türe özgü bilgiler → dönem,
   prim ve taksit sayısı. Her adım ayrı doğrulanır. "Primi Hesapla" türün kendi kuralını uygular.
   Sağdaki özet kartı girilen bilgilerle anında güncellenir.
 - **Taksitler:** prim seçilen sayıda aylık taksite bölünür. Taksitler ödendi olarak işaretlenebilir,
   ödeme geri alınabilir ve plan yeniden kurulabilir. Prim sonradan değişirse ödenmemiş taksitler yeni
   prime göre yeniden dağıtılır.
-- **Yenileme takvimi:** bitiş tarihleri takvimde türün rengiyle görünür. Yanda yenilenecek poliçeler
-  listelenir. Tek tıkla yenileme yapılır: yeni dönem, yeni numara ve yeniden hesaplanan prim
-  (trafikte hasarsızlık kademesi değişir).
+- **Yenileme takvimi:** bitiş tarihleri takvimde türün rengiyle görünür; süresi dolanlar kırmızı,
+  yenilenmiş olanlar gridir. Yanda yenilenecek poliçeler listelenir. Tek tıkla yenileme
+  yapılır: yeni dönem, yeni numara ve yeniden hesaplanan prim (trafikte hasarsızlık kademesi değişir).
 - **Hatırlatma mesajı:** yapay zeka, seçilen poliçe için müşteriye gönderilecek SMS ve e-posta
   metnini yazar.
 - **Yapay zeka ile arama:** "İzmir'deki süresi dolmuş kaskolar" gibi bir cümle filtreye çevrilir.
-  Kullanılan ölçütler silinebilir etiketler olarak gösterilir.
+  Kullanılan ölçütler silinebilir etiketler olarak gösterilir. Yenilenmiş poliçeler "süresi dolmuş"
+  sayılmaz; "yenilenmiş poliçeler" diye ayrıca aranabilir.
 - **Hasar dosyaları:** durum etiketli liste (İnceleniyor / Onaylandı / Reddedildi). Ödenen tutar,
   talep edilen tutarı aşamaz.
 - **Müşteriler ve temsilciler:** kart ve liste görünümü. Müşteri detayında poliçeleri ve hasarları
@@ -73,7 +74,7 @@ yaklaşan poliçe yenilemelerinin takibi ve doğal dille arama yapılabilen yapa
 | **Kapsülleme** | Property setter'larında doğrulama `Kontrol` yardımcı sınıfıyla yapılır: TC 11 hane, prim > 0, bitiş > başlangıç (`Police.DonemBelirle`), taksit sayısı 1–12, ödeme tarihi gelecekte olamaz. Geçersiz değer atanamaz, `GecersizVeriException` fırlatılır. |
 | **Koleksiyonlar** | `List<T>` (`Police.Taksitler`, `Police.Hasarlar`, `Musteri.Policeler`), `Dictionary<,>` (trafik taban primleri ve kademe katsayıları, sağlık kapsam çarpanları, `PoliceFabrikasi` üreticileri, poliçe numarası önekleri), `IEnumerable<T>` (`PoliceFabrikasi.Turler`) |
 | **İstisna yönetimi** | Soyut `SigortaAcentesiException`'dan türeyenler: `GecersizVeriException`, `IsKuraliException`, `KayitBulunamadiException`, `VeriErisimException`, `YapayZekaException`. Servis ve UI katmanında try/catch ile Türkçe mesaja çevrilir. |
-| **Hesaplanan özellikler** | `Police.KalanGun`, `Police.YenilemeDurumu` (Aktif / Yaklaşıyor ≤ 30 gün / Süresi Doldu), `Kisi.TamAd`, `Taksit.GecikmisMi` |
+| **Hesaplanan özellikler** | `Police.KalanGun`, `Police.YenilemeDurumu` (Aktif / Yaklaşıyor ≤ 30 gün / Süresi Doldu / Yenilendi / İptal; tüm ekranlar, belge ve yapay zeka araması durumu buradan okur), `Kisi.TamAd`, `Taksit.GecikmisMi` |
 | **Tasarım kalıpları** | Factory: `PoliceFabrikasi.Olustur(tur)`. Prototype: `Police.YenilemeOlustur()`. Template Method: `TemelServis<T>.DogrulaAsync`, `SihirbazAdimi`. |
 | **Override ile davranış genişletme** | `PoliceServisi.GuncelleAsync` temel servisi ezer. Prim değişince ödeme planı yeni prime uydurulur. |
 

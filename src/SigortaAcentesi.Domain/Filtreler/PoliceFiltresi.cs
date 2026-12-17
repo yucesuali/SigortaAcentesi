@@ -27,6 +27,7 @@ public class PoliceFiltresi
     /// <summary>İstenen poliçe türleri; boşsa tüm türler.</summary>
     public IReadOnlyCollection<PoliceTuru> Turler => _turler;
 
+    /// <summary>İstenen durum (Police.YenilemeDurumu); "süresi dolmuş" yenilenmiş poliçeleri kapsamaz.</summary>
     public YenilemeDurumu? YenilemeDurumu { get; set; }
 
     /// <summary>Bitişine en fazla bu kadar gün kalmış poliçeler (süresi dolmuşlar yalnızca SuresiDolanlarDahil ise).</summary>
@@ -85,9 +86,10 @@ public class PoliceFiltresi
     /// <summary>Poliçe tüm ölçütlere uyuyorsa true.</summary>
     public bool Uyuyor(Police police)
     {
-        // Yenileme durumu ve "kaç gün içinde biten" soruları yürürlükteki poliçeler içindir; iptaller dahil edilmez.
-        bool sureyeBakiliyor = YenilemeDurumu is not null || GunIcindeBitenler is not null;
-        if (sureyeBakiliyor && police.Durum == PoliceDurumu.Iptal)
+        // "Kaç gün içinde biten" ve "acil" soruları takip edilen poliçeler içindir; soruda o durum açıkça
+        // istenmedikçe iptal edilmiş ve yenilenmiş poliçeler getirilmez.
+        bool takipDisi = police.YenilemeDurumu is Enumlar.YenilemeDurumu.Iptal or Enumlar.YenilemeDurumu.Yenilendi;
+        if (GunIcindeBitenler is not null && YenilemeDurumu is null && takipDisi)
         {
             return false;
         }

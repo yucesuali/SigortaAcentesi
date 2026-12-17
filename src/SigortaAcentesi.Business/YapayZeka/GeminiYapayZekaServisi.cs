@@ -284,7 +284,8 @@ public class GeminiYapayZekaServisi : IYapayZekaServisi
             - turler: "Kasko", "Trafik", "Konut", "Saglik" değerlerinden oluşan dizi. "araç/araba sigortası" -> ["Kasko","Trafik"],
               "ev/konut/DASK" -> ["Konut"], "sağlık" -> ["Saglik"]. Tür belirtilmemişse boş dizi.
             - yenilemeDurumu: "SuresiDoldu" (süresi dolmuş, bitmiş, geçmiş), "Yaklasiyor" (yenilemesi yaklaşan),
-              "Aktif" (bitişine 30 günden fazla olan, yürürlükte uzun süre devam eden) ya da null.
+              "Aktif" (bitişine 30 günden fazla olan, yürürlükte uzun süre devam eden), "Yenilendi" (yenilenmiş, yenilemesi
+              yapılmış), "Iptal" (iptal edilmiş) ya da null.
               Yalnızca soruda bu durumlardan biri açıkça geçiyorsa doldur. Soruda bir süre ("bu ay", "15 gün içinde", "acil")
               verilmişse onu gunIcindeBitenler'e yaz ve yenilemeDurumu'nu null bırak.
             - gunIcindeBitenler: bitişine en fazla kaç gün kalmış poliçeler. Bugün {{bugun.ToString("d MMMM yyyy dddd", Turkce)}}.

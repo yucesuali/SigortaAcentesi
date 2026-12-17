@@ -94,7 +94,6 @@ public class PoliceBelgesi : XtraReport
         ]));
 
         float sag = Genislik - yarim;
-        string durum = _police.Durum == PoliceDurumu.Iptal ? _police.Durum.Metin() : _police.YenilemeDurumu.Metin();
         bant.Controls.Add(BolumBasligi("POLİÇE BİLGİLERİ", sag, 0, yarim));
         bant.Controls.Add(BilgiTablosu(sag, 26, yarim,
         [
@@ -102,7 +101,7 @@ public class PoliceBelgesi : XtraReport
             ("Sigorta konusu", _police.OzetBilgi()),
             ("Başlangıç", _police.BaslangicTarihi.ToString("dd.MM.yyyy", Turkce)),
             ("Bitiş", _police.BitisTarihi.ToString("dd.MM.yyyy", Turkce)),
-            ("Durum", durum),
+            ("Durum", _police.YenilemeDurumu.Metin()),
             ("Temsilci", temsilci?.TamAd ?? "-")
         ]));
 

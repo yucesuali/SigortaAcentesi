@@ -1,4 +1,6 @@
 ﻿using DevExpress.Data;
+using DevExpress.Export;
+using DevExpress.Export.Xl;
 using DevExpress.LookAndFeel;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
@@ -7,6 +9,7 @@ using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid.ViewInfo;
+using DevExpress.XtraPrinting;
 using DevExpress.XtraReports.UI;
 using SigortaAcentesi.Business;
 using SigortaAcentesi.Domain.Enumlar;
@@ -36,13 +39,13 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     private const string YenilenmisCubukAlani = "YenilenmisKalanGun";
 
     // Satırın solundaki durum ikonları.
-    private static readonly Dictionary<PoliceSatirDurumu, string> DurumSimgeleri = new()
+    private static readonly Dictionary<YenilemeDurumu, string> DurumSimgeleri = new()
     {
-        [PoliceSatirDurumu.Aktif] = Simgeler.DurumAktif,
-        [PoliceSatirDurumu.Yaklasiyor] = Simgeler.DurumYaklasiyor,
-        [PoliceSatirDurumu.SuresiDoldu] = Simgeler.DurumSuresiDoldu,
-        [PoliceSatirDurumu.Yenilendi] = Simgeler.DurumYenilendi,
-        [PoliceSatirDurumu.Iptal] = Simgeler.DurumIptal
+        [YenilemeDurumu.Aktif] = Simgeler.DurumAktif,
+        [YenilemeDurumu.Yaklasiyor] = Simgeler.DurumYaklasiyor,
+        [YenilemeDurumu.SuresiDoldu] = Simgeler.DurumSuresiDoldu,
+        [YenilemeDurumu.Yenilendi] = Simgeler.DurumYenilendi,
+        [YenilemeDurumu.Iptal] = Simgeler.DurumIptal
     };
 
     // Veri çubuğunun ölçeği: süresi 30 gün önce dolmuştan 6 ay sonrasına kadar.
@@ -54,8 +57,9 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     private readonly ButtonEdit _soruKutusu = new();
     private readonly OlcutEtiketleri _etiketler = new();
 
-    // Yenilemesi yapılmış poliçelerin Id'leri; liste her yüklendiğinde yeniden hesaplanır.
-    private HashSet<int> _yenilenmisler = new();
+    // Kalan gün sütununun iki veri çubuğu: yürürlükteki/süresi dolmuş poliçeler ve yenilenmiş (gri) poliçeler.
+    private readonly GridFormatRule _kalanGunCubugu = new() { Name = "KalanGunCubugu" };
+    private readonly GridFormatRule _yenilenmisCubugu = new() { Name = "YenilenmisCubugu" };
 
     // Yapay zekanın son sorudan çıkardığı filtre; null ise tüm poliçeler görünür.
     private PoliceFiltresi? _filtre;
@@ -120,6 +124,57 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
 
     protected override string ExcelDosyaAdi => "Policeler";
 
+    /// <summary>
+    /// Tablo aktarımı Excel'e sütun başına tek veri çubuğu kuralı yazabildiği için yenilenmiş poliçelerin gri çubuğu
+    /// kaybolur. Bu yüzden tablonun kendi çubuğu aktarımda kapatılır; kurallar, satırın durumuna göre
+    /// hücreleri paylaştırılarak dosyaya ayrı ayrı yazılır.
+    /// </summary>
+    protected override void ExceleYaz(string dosyaYolu)
+    {
+        var cubuklar = new Dictionary<(bool Yenilendi, decimal AltSinir), XlConditionalFormatting>();
+        IXlSheet? sayfa = null;
+
+        var secenekler = new XlsxExportOptionsEx();
+        secenekler.CustomizeSheetSettings += e => sayfa = e.Sheet;
+        secenekler.CustomizeCell += e =>
+        {
+            if (sayfa is not null && e.AreaType == SheetAreaType.DataArea && e.ColumnFieldName == nameof(Police.KalanGun) &&
+                Liste.GetRow(e.RowHandle) is Police police)
+            {
+                // Ölçeğin altında kalan değerin çubuğu dosyada çizilmez. Ölçek o değere kadar büyütülür;
+                // çubuk, ekrandaki gibi eksenin solunu tam doldurur.
+                bool yenilendi = police.YenilemeDurumu == YenilemeDurumu.Yenilendi;
+                decimal altSinir = Math.Min(CubukEnAz, police.KalanGun);
+
+                if (!cubuklar.TryGetValue((yenilendi, altSinir), out XlConditionalFormatting? cubuk))
+                {
+                    GridFormatRule kural = yenilendi ? _yenilenmisCubugu : _kalanGunCubugu;
+                    cubuk = ExcelVeriCubugu.Olustur((FormatConditionRuleDataBar)kural.Rule, altSinir);
+                    cubuklar.Add((yenilendi, altSinir), cubuk);
+                }
+
+                cubuk.Ranges.Add(new XlCellRange(new XlCellPosition(sayfa.CurrentColumnIndex, e.DocumentRow)));
+            }
+        };
+        secenekler.CustomizeSheetFooter += _ =>
+        {
+            foreach (XlConditionalFormatting cubuk in cubuklar.Values)
+            {
+                sayfa?.ConditionalFormattings.Add(cubuk);
+            }
+        };
+
+        _kalanGunCubugu.Enabled = false;
+        try
+        {
+            Liste.ExportToXlsx(dosyaYolu, secenekler);
+        }
+        finally
+        {
+            _kalanGunCubugu.Enabled = true;
+        }
+    }
+
     /// <summary>Satıra çift tıklamak poliçe detayını (taksitler ve hasarlar) açar; düzenleme "Düzenle" düğmesiyledir.</summary>
     protected override async Task KayitAcAsync(Police police)
     {
@@ -143,22 +198,12 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         $"Poliçeye bağlı {police.Hasarlar.Count} hasar kaydı ve {police.Taksitler.Count} taksit de silinecek. " +
         "Bu işlem geri alınamaz.";
 
-    /// <summary>Satır durumları tabloya bağlanırken hesaplandığı için yenilenmiş poliçeler önceden bulunur.</summary>
-    protected override async Task<List<Police>> KayitlariGetirAsync()
-    {
-        List<Police> policeler = await base.KayitlariGetirAsync();
-        _yenilenmisler = _servisler.Policeler.YenilenmisPoliceler(policeler);
-        return policeler;
-    }
-
     protected override void KayitlarYuklendi(IReadOnlyList<Police> policeler)
     {
-        // Özet sayfası ve Yenileme Takvimi ile aynı kural: yenilemesi yapılmış poliçeler sayılmaz.
-        List<Police> yenilenecekler = _servisler.Policeler.YenilenecekPoliceler(policeler);
         BilgiEtiketi.Text =
-            $"30 gün içinde bitecek: {yenilenecekler.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor)}     " +
-            $"Süresi dolmuş: {yenilenecekler.Count(p => p.YenilemeDurumu == YenilemeDurumu.SuresiDoldu)}     " +
-            $"İptal: {policeler.Count(p => p.Durum == PoliceDurumu.Iptal)}";
+            $"30 gün içinde bitecek: {policeler.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor)}     " +
+            $"Süresi dolmuş: {policeler.Count(p => p.YenilemeDurumu == YenilemeDurumu.SuresiDoldu)}     " +
+            $"İptal: {policeler.Count(p => p.YenilemeDurumu == YenilemeDurumu.Iptal)}";
         EtiketleriGuncelle();
     }
 
@@ -286,13 +331,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         GridColumn kalanGun = Kolon(nameof(Police.KalanGun), "Kalan Gün", 170);
         GridColumn prim = Kolon(nameof(Police.Prim), "Prim", 110);
         KolonBicimi.Para(prim);
-        HesaplananKolon(DurumAlani, "Durum", 95, UnboundColumnType.String,
-            p => SatirDurumu(p) switch
-            {
-                PoliceSatirDurumu.Iptal => p.Durum.Metin(),
-                PoliceSatirDurumu.Yenilendi => PoliceSatirDurumu.Yenilendi.Metin(),
-                _ => p.YenilemeDurumu.Metin()
-            });
+        HesaplananKolon(DurumAlani, "Durum", 95, UnboundColumnType.String, p => p.YenilemeDurumu.Metin());
 
         // Türe göre gruplu açılır; grupta en az günü kalan poliçe en üstte.
         tur.GroupIndex = 0;
@@ -310,20 +349,6 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     }
 
     /// <summary>
-    /// İptal edilmiş poliçe, yenileme durumundan bağımsız olarak "İptal" sayılır; yenilemesi yapılmış
-    /// poliçe de (takvimdeki gibi) süresi dolmuş ya da yaklaşıyor değil "Yenilendi" görünür.
-    /// </summary>
-    private PoliceSatirDurumu SatirDurumu(Police police) =>
-        police.Durum == PoliceDurumu.Iptal ? PoliceSatirDurumu.Iptal
-            : _yenilenmisler.Contains(police.Id) ? PoliceSatirDurumu.Yenilendi
-            : police.YenilemeDurumu switch
-            {
-                YenilemeDurumu.SuresiDoldu => PoliceSatirDurumu.SuresiDoldu,
-                YenilemeDurumu.Yaklasiyor => PoliceSatirDurumu.Yaklasiyor,
-                _ => PoliceSatirDurumu.Aktif
-            };
-
-    /// <summary>
     /// Satırın en solunda, yatay kaydırmada da yerinde kalan dar bir ikon sütunu (ImageComboBox + SVG).
     /// İkonun üzerine gelince durumun adı ipucu olarak görünür; otomatik filtre satırından duruma göre süzülebilir.
     /// </summary>
@@ -336,7 +361,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
             GlyphAlignment = HorzAlignment.Center
         };
 
-        foreach ((PoliceSatirDurumu durum, string simge) in DurumSimgeleri)
+        foreach ((YenilemeDurumu durum, string simge) in DurumSimgeleri)
         {
             simgeler.Add(durum.ToString(), Simgeler.Getir(simge));
             ikonEditoru.Items.Add(new ImageComboBoxItem(durum.Metin(), durum, simgeler.Count - 1));
@@ -344,7 +369,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
 
         Grid.RepositoryItems.Add(ikonEditoru);
 
-        GridColumn kolon = HesaplananKolon(SatirDurumuAlani, "Durum", 36, UnboundColumnType.Object, p => SatirDurumu(p));
+        GridColumn kolon = HesaplananKolon(SatirDurumuAlani, "Durum", 36, UnboundColumnType.Object, p => p.YenilemeDurumu);
         kolon.ColumnEdit = ikonEditoru;
         kolon.Fixed = FixedStyle.Left;
         kolon.ToolTip = "Poliçe durumu";
@@ -364,7 +389,7 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
 
             GridHitInfo bilgi = Liste.CalcHitInfo(e.ControlMousePosition);
             if (bilgi.InRowCell && bilgi.Column == kolon &&
-                Liste.GetRowCellValue(bilgi.RowHandle, kolon) is PoliceSatirDurumu durum)
+                Liste.GetRowCellValue(bilgi.RowHandle, kolon) is YenilemeDurumu durum)
             {
                 e.Info = new ToolTipControlInfo($"durum{bilgi.RowHandle}", durum.Metin());
             }
@@ -380,13 +405,13 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     /// </summary>
     private void SatirRenkleriniEkle(GridColumn durumKolonu)
     {
-        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.SuresiDoldu, DXSkinColors.ForeColors.Critical, FontStyle.Regular);
-        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Yaklasiyor, DXSkinColors.ForeColors.Warning, FontStyle.Regular);
-        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Yenilendi, DXSkinColors.ForeColors.DisabledText, FontStyle.Regular);
-        SatirKuraliEkle(durumKolonu, PoliceSatirDurumu.Iptal, DXSkinColors.ForeColors.DisabledText, FontStyle.Strikeout);
+        SatirKuraliEkle(durumKolonu, YenilemeDurumu.SuresiDoldu, DXSkinColors.ForeColors.Critical, FontStyle.Regular);
+        SatirKuraliEkle(durumKolonu, YenilemeDurumu.Yaklasiyor, DXSkinColors.ForeColors.Warning, FontStyle.Regular);
+        SatirKuraliEkle(durumKolonu, YenilemeDurumu.Yenilendi, DXSkinColors.ForeColors.DisabledText, FontStyle.Regular);
+        SatirKuraliEkle(durumKolonu, YenilemeDurumu.Iptal, DXSkinColors.ForeColors.DisabledText, FontStyle.Strikeout);
     }
 
-    private void SatirKuraliEkle(GridColumn durumKolonu, PoliceSatirDurumu durum, Color yaziRengi, FontStyle yaziStili)
+    private void SatirKuraliEkle(GridColumn durumKolonu, YenilemeDurumu durum, Color yaziRengi, FontStyle yaziStili)
     {
         var kural = new FormatConditionRuleValue
         {
@@ -425,17 +450,14 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
         kural.AppearanceNegative.BackColor = Color.FromArgb(234, 33, 65);
         kural.AppearanceNegative.BackColor2 = Color.FromArgb(245, 140, 150);
         kural.AppearanceNegative.BorderColor = Color.FromArgb(200, 30, 55);
-        Liste.FormatRules.Add(new GridFormatRule
-        {
-            Name = "KalanGunCubugu",
-            Column = kalanGun,
-            Rule = kural
-        });
+        _kalanGunCubugu.Column = kalanGun;
+        _kalanGunCubugu.Rule = kural;
+        Liste.FormatRules.Add(_kalanGunCubugu);
 
         // Yenilenmiş poliçenin kalan günü artık takip edilmez: aynı çubuğun üstüne grisi çizilir. Değeri,
         // yalnızca yenilenmiş poliçelerde dolu olan gizli bir hesaplanan kolondan gelir.
         GridColumn yenilenmisKalanGun = HesaplananKolon(YenilenmisCubukAlani, kalanGun.Caption, 50, UnboundColumnType.Integer,
-            p => SatirDurumu(p) == PoliceSatirDurumu.Yenilendi ? p.KalanGun : null);
+            p => p.YenilemeDurumu == YenilemeDurumu.Yenilendi ? p.KalanGun : null);
         yenilenmisKalanGun.Visible = false;
         yenilenmisKalanGun.OptionsColumn.ShowInCustomizationForm = false;
 
@@ -447,13 +469,10 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
             gorunum.BorderColor = Color.FromArgb(150, 150, 150);
         }
 
-        Liste.FormatRules.Add(new GridFormatRule
-        {
-            Name = "YenilenmisCubugu",
-            Column = yenilenmisKalanGun,
-            ColumnApplyTo = kalanGun,
-            Rule = griKural
-        });
+        _yenilenmisCubugu.Column = yenilenmisKalanGun;
+        _yenilenmisCubugu.ColumnApplyTo = kalanGun;
+        _yenilenmisCubugu.Rule = griKural;
+        Liste.FormatRules.Add(_yenilenmisCubugu);
     }
 
     /// <summary>Kalan gün çubuklarının ortak ölçeği ve ekseni; renkleri çağıran verir.</summary>

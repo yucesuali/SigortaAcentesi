@@ -97,13 +97,12 @@ public class YenilemeTakvimiSayfasi : TemelSayfa
             int? seciliId = _seciliPoliceId;
 
             _policeler = await _servisler.Policeler.TumunuGetirAsync();
-            HashSet<int> yenilenmisler = _servisler.Policeler.YenilenmisPoliceler(_policeler);
             List<Police> yenilenecekler = _servisler.Policeler.YenilenecekPoliceler(_policeler);
 
             // İptal edilen poliçeler takvimde gösterilmez.
             _depo.Appointments.DataSource = _policeler
-                .Where(p => p.Durum == PoliceDurumu.Aktif)
-                .Select(p => Randevu(p, yenilenmisler.Contains(p.Id)))
+                .Where(p => p.YenilemeDurumu != YenilemeDurumu.Iptal)
+                .Select(Randevu)
                 .ToList();
 
             // Liste yüklenirken odaklanan satır takvimi kaydırmasın; takvim kullanıcının baktığı ayda kalır.
@@ -130,19 +129,23 @@ public class YenilemeTakvimiSayfasi : TemelSayfa
         }
     }
 
-    private static TakvimRandevusu Randevu(Police p, bool yenilendi)
+    private static TakvimRandevusu Randevu(Police p)
     {
-        TakvimEtiketi etiket = yenilendi ? TakvimEtiketi.Yenilendi
-            : p.YenilemeDurumu == YenilemeDurumu.SuresiDoldu ? TakvimEtiketi.SuresiDoldu
-            : p.PoliceTuru switch
+        YenilemeDurumu yenileme = p.YenilemeDurumu;
+        TakvimEtiketi etiket = yenileme switch
+        {
+            YenilemeDurumu.Yenilendi => TakvimEtiketi.Yenilendi,
+            YenilemeDurumu.SuresiDoldu => TakvimEtiketi.SuresiDoldu,
+            _ => p.PoliceTuru switch
             {
                 PoliceTuru.Kasko => TakvimEtiketi.Kasko,
                 PoliceTuru.Trafik => TakvimEtiketi.Trafik,
                 PoliceTuru.Konut => TakvimEtiketi.Konut,
                 _ => TakvimEtiketi.Saglik
-            };
+            }
+        };
 
-        string durum = yenilendi ? "Yenilendi"
+        string durum = yenileme == YenilemeDurumu.Yenilendi ? yenileme.Metin()
             : p.KalanGun < 0 ? $"Süresi {-p.KalanGun} gün önce doldu"
             : p.KalanGun == 0 ? "Bugün bitiyor"
             : $"Bitişe {p.KalanGun} gün var";

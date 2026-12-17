@@ -26,8 +26,7 @@ public class OzetServisi
         DateTime bugun = DateTime.Today;
 
         List<Police> gecerli = tumu.Where(p => p.Durum == PoliceDurumu.Aktif).ToList();
-        List<Police> yururlukte = gecerli.Where(p => p.KalanGun >= 0).ToList();
-        HashSet<int> yenilenmisler = _policeler.YenilenmisPoliceler(tumu);
+        List<Police> yururlukte = tumu.Where(p => p.YururlukteMi).ToList();
 
         // Yenileme oranı: son 12 ayda süresi dolan poliçelerden kaçı yenilendi.
         DateTime yilOnce = bugun.AddMonths(-AySayisi);
@@ -43,20 +42,20 @@ public class OzetServisi
         return new OzetBilgisi
         {
             AktifPolice = yururlukte.Count,
-            YenilenecekPolice = yururlukte.Count(p => p.KalanGun <= Police.YenilemeUyariGunu && !yenilenmisler.Contains(p.Id)),
+            YenilenecekPolice = tumu.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor),
             AcikHasar = acikHasarlar.Count,
             AcikHasarTutari = acikHasarlar.Sum(h => h.TalepEdilenTutar),
             GecikmisTaksit = gecikmisler.Count,
             GecikmisTutar = gecikmisler.Sum(t => t.Tutar),
             SuresiDolanPolice = suresiDolanlar.Count,
-            YenilenenPolice = suresiDolanlar.Count(p => yenilenmisler.Contains(p.Id)),
+            YenilenenPolice = suresiDolanlar.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yenilendi),
             VadesiGelenTutar = vadesiGelenler.Sum(t => t.Tutar),
             TahsilEdilenTutar = vadesiGelenler.Where(t => t.OdendiMi).Sum(t => t.Tutar),
             AylikPrimUretimi = AylikPrimleriHesapla(gecerli, bugun),
             TureGoreDagilim = Enum.GetValues<PoliceTuru>()
                 .ToDictionary(tur => tur, tur => yururlukte.Count(p => p.PoliceTuru == tur)),
             EnYakinYenilemeler = yururlukte
-                .Where(p => !yenilenmisler.Contains(p.Id))
+                .Where(p => p.YenilemeDurumu != YenilemeDurumu.Yenilendi)
                 .OrderBy(p => p.BitisTarihi)
                 .Take(YakinYenilemeSayisi)
                 .ToList()

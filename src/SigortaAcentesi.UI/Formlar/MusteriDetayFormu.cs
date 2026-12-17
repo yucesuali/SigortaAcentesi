@@ -109,7 +109,7 @@ public class MusteriDetayFormu : XtraForm
         Text = $"Müşteri Detayı - {m.TamAd}";
         _avatar.Image = Avatar.Getir(m.BasHarfler, m.Id);
 
-        int aktif = policeler.Count(p => p.Durum == PoliceDurumu.Aktif && p.YenilemeDurumu != YenilemeDurumu.SuresiDoldu);
+        int aktif = policeler.Count(p => p.YururlukteMi);
         decimal toplamPrim = policeler.Where(p => p.Durum == PoliceDurumu.Aktif).Sum(p => p.Prim);
 
         _bilgi.Text =
@@ -193,7 +193,7 @@ public class MusteriDetayFormu : XtraForm
             {
                 e.Value = e.Column.FieldName == "Ozet"
                     ? p.OzetBilgi()
-                    : p.Durum == PoliceDurumu.Iptal ? p.Durum.Metin() : p.YenilemeDurumu.Metin();
+                    : p.YenilemeDurumu.Metin();
             }
         };
     }

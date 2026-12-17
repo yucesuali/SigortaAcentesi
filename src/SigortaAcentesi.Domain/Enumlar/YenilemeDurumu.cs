@@ -2,7 +2,10 @@
 
 namespace SigortaAcentesi.Domain.Enumlar;
 
-/// <summary>Poliçenin bitiş tarihine göre hesaplanan yenileme durumu.</summary>
+/// <summary>
+/// Poliçenin ekranlarda, belgede ve aramada gösterilen tek durumu. Kayıtta tutulmaz;
+/// Police.YenilemeDurumu her okunduğunda hesaplar.
+/// </summary>
 public enum YenilemeDurumu
 {
     /// <summary>Bitişe 30 günden fazla var.</summary>
@@ -13,7 +16,15 @@ public enum YenilemeDurumu
     [Display(Name = "Yaklaşıyor")]
     Yaklasiyor,
 
-    /// <summary>Bitiş tarihi geçti.</summary>
+    /// <summary>Bitiş tarihi geçti ve poliçe yenilenmedi.</summary>
     [Display(Name = "Süresi Doldu")]
-    SuresiDoldu
+    SuresiDoldu,
+
+    /// <summary>Yerine yeni dönem poliçesi düzenlendi; artık takip edilmez.</summary>
+    [Display(Name = "Yenilendi")]
+    Yenilendi,
+
+    /// <summary>Poliçe iptal edildi.</summary>
+    [Display(Name = "İptal")]
+    Iptal
 }

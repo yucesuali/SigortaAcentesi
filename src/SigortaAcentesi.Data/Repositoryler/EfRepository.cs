@@ -100,20 +100,26 @@ public class EfRepository<T> : IRepository<T> where T : Varlik
     /// <summary>
     /// Kaydedilecek nesneyi ve ona bağlı nesneleri izlemeye alır: kökün durumu verilen durumdur;
     /// Id'si olan bağlı nesneler (örnek: poliçenin müşterisi) değiştirilmez,
-    /// Id'si olmayanlar (örnek: yeni taksitler) eklenir.
+    /// Id'si olmayanlar (örnek: yeni taksitler) eklenir. Var olan bağlı nesnenin ötesine geçilmez: müşterinin
+    /// diğer poliçeleri gibi yalnızca okumak için yüklenmiş kayıtlar kaydetmeye karışmaz.
     /// </summary>
     private static void GrafigiIzle(SigortaDbContext baglam, T kok, EntityState kokDurumu)
     {
-        baglam.ChangeTracker.TrackGraph(kok, dugum =>
+        // Durumlar burada açıkça verilir; otomatik tarama açık kalırsa EF atlanan kayıtları yine izlemeye alır.
+        baglam.ChangeTracker.AutoDetectChangesEnabled = false;
+        baglam.ChangeTracker.TrackGraph(kok, kokDurumu, dugum =>
         {
-            if (ReferenceEquals(dugum.Entry.Entity, kok))
+            if (dugum.Entry.State != EntityState.Detached)
             {
-                dugum.Entry.State = kokDurumu;
+                return false; // Daha önce ulaşıldı (örnek: taksitten poliçeye geri dönüş).
             }
-            else
-            {
-                dugum.Entry.State = dugum.Entry.IsKeySet ? EntityState.Unchanged : EntityState.Added;
-            }
+
+            bool kokMu = ReferenceEquals(dugum.Entry.Entity, kok);
+            bool varOlanBagli = !kokMu && dugum.Entry.IsKeySet;
+            dugum.Entry.State = kokMu ? dugum.NodeState
+                : varOlanBagli ? EntityState.Unchanged
+                : EntityState.Added;
+            return !varOlanBagli;
         });
     }
 

@@ -313,6 +313,17 @@ public class PoliceSihirbazi : XtraForm
             }
         }
 
+        // Düzenlemede durum kayıttaki gibi görünsün: iptal bilgisi ve (müşteri değişmediyse) müşterinin poliçeleri.
+        if (_duzenlenen is not null)
+        {
+            gecici.Id = _duzenlenen.Id;
+            gecici.Durum = _duzenlenen.Durum;
+            if (_duzenlenen.Musteri?.Id == gecici.MusteriId)
+            {
+                gecici.Musteri = _duzenlenen.Musteri;
+            }
+        }
+
         _donemAdimi.OzetGoster(gecici);
     }
 

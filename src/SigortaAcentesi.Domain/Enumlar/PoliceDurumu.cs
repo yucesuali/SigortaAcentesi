@@ -2,7 +2,7 @@
 
 namespace SigortaAcentesi.Domain.Enumlar;
 
-/// <summary>Poliçenin kayıt durumu (yenileme durumundan bağımsızdır).</summary>
+/// <summary>Poliçenin veritabanında saklanan kayıt durumu. Ekranda gösterilen durum Police.YenilemeDurumu'dur.</summary>
 public enum PoliceDurumu
 {
     [Display(Name = "Aktif")]

@@ -214,6 +214,7 @@ public class DonemPrimAdimi : SihirbazAdimi
 
     private static string DurumMetni(Police police) => police.YenilemeDurumu switch
     {
+        YenilemeDurumu.Iptal or YenilemeDurumu.Yenilendi => $"<color=gray>{police.YenilemeDurumu.Metin()}</color>",
         YenilemeDurumu.SuresiDoldu => $"<color=red>{police.YenilemeDurumu.Metin()}</color>",
         YenilemeDurumu.Yaklasiyor => $"<color=darkorange>{police.YenilemeDurumu.Metin()} ({police.KalanGun} gün kaldı)</color>",
         _ => $"{police.YenilemeDurumu.Metin()} ({police.KalanGun} gün kaldı)"
