@@ -52,6 +52,12 @@ public abstract class SihirbazAdimi : XtraUserControl
 
     public void HatalariTemizle() => _dogrulayici.HatalariTemizle();
 
+    /// <summary>Adımın yüklendiği andaki değerlerini saklar; DegisiklikVarMi bunlarla karşılaştırır.</summary>
+    public void IlkDegerleriSakla() => _dogrulayici.IlkDegerleriSakla();
+
+    /// <summary>Kullanıcı bu adımda bir bilgi girdi ya da değiştirdiyse true.</summary>
+    public bool DegisiklikVarMi() => _dogrulayici.DegisiklikVarMi();
+
     /// <summary>Gizli bölümlerdeki editörler (örneğin seçilmeyen poliçe türünün alanları) atlanabilir.</summary>
     protected virtual bool DogrulanmaliMi(BaseEdit editor) => true;
 

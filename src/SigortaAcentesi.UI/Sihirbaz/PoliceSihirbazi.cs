@@ -70,12 +70,24 @@ public class PoliceSihirbazi : XtraForm
         _donemAdimi.DegerDegisti += (_, _) => OzetiGuncelle();
 
         Load += async (_, _) => await VerileriYukleAsync();
+        FormClosing += (_, e) => e.Cancel = !CikisOnaylandiMi();
     }
 
     /// <summary>Başarıyla kaydedilen poliçe; sihirbaz OK ile kapandıysa dolu.</summary>
     public Police? KaydedilenPolice { get; private set; }
 
     private bool DuzenlemeModu => _policeId is not null;
+
+    /// <summary>Yeni poliçede tür seçmek de bilgi girmektir; düzenlemede tür zaten kilitlidir.</summary>
+    private bool DegisiklikVarMi =>
+        _adimlar.Any(adim => adim.DegisiklikVarMi()) || (!DuzenlemeModu && _turAdimi.SeciliTur is not null);
+
+    /// <summary>
+    /// Sihirbaz kaydedilmeden kapanırken (Vazgeç, Esc ya da pencerenin çarpısı) girilmiş bilgi varsa onay ister.
+    /// </summary>
+    private bool CikisOnaylandiMi() =>
+        DialogResult == DialogResult.OK || !DegisiklikVarMi ||
+        Mesajlar.Onayla(this, "Değişiklikler kaydedilmeyecek, çıkılsın mı?", Text);
 
     private async Task VerileriYukleAsync()
     {
@@ -109,6 +121,7 @@ public class PoliceSihirbazi : XtraForm
             }
 
             AdimaGit(0);
+            _adimlar.ForEach(adim => adim.IlkDegerleriSakla());
         }
         catch (Exception ex)
         {

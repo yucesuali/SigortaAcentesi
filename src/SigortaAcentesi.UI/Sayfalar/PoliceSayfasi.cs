@@ -141,8 +141,12 @@ public class PoliceSayfasi : TemelListeSayfasi<Police>
     protected override void KayitlarYuklendi(IReadOnlyList<Police> policeler)
     {
         List<Police> aktifler = policeler.Where(p => p.Durum == PoliceDurumu.Aktif).ToList();
+
+        // Özet sayfasındaki kartla aynı kural: yenilemesi yapılmış poliçe "bitecek" sayılmaz.
+        int bitecek = _servisler.Policeler.YenilenecekPoliceler(policeler)
+            .Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor);
         BilgiEtiketi.Text =
-            $"30 gün içinde bitecek: {aktifler.Count(p => p.YenilemeDurumu == YenilemeDurumu.Yaklasiyor)}     " +
+            $"30 gün içinde bitecek: {bitecek}     " +
             $"Süresi dolmuş: {aktifler.Count(p => p.YenilemeDurumu == YenilemeDurumu.SuresiDoldu)}     " +
             $"İptal: {policeler.Count(p => p.Durum == PoliceDurumu.Iptal)}";
         EtiketleriGuncelle();

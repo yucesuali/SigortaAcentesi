@@ -14,6 +14,7 @@ public class AlanDogrulayici
     private readonly List<BaseEdit> _zorunluEditorler = new();
     private readonly Dictionary<string, BaseEdit> _alanEditorleri = new();
     private readonly HashSet<BaseEdit> _hatasiIzlenenler = new();
+    private Dictionary<BaseEdit, object?> _ilkDegerler = new();
 
     /// <summary>Editörü domain alan adıyla ilişkilendirir; boş mesajı verilirse alan zorunlu olur.</summary>
     public T Alan<T>(T editor, string alanAdi, string? bosMesaji = null) where T : BaseEdit
@@ -79,6 +80,22 @@ public class AlanDogrulayici
             editor.ErrorText = string.Empty;
         }
     }
+
+    /// <summary>Editörlerin şu anki değerlerini "değişmemiş" hal olarak saklar (form yüklendikten sonra çağrılır).</summary>
+    public void IlkDegerleriSakla() =>
+        _ilkDegerler = _hatasiIzlenenler.ToDictionary(editor => editor, KarsilastirmaDegeri);
+
+    /// <summary>Saklanan ilk değerlerden farklı bir editör var mı? İlk değerler saklanmadıysa false.</summary>
+    public bool DegisiklikVarMi() =>
+        _ilkDegerler.Any(ilk => !Equals(ilk.Value, KarsilastirmaDegeri(ilk.Key)));
+
+    /// <summary>Boş metin ile null aynı sayılır; SpinEdit tam sayıyı decimal'e çevirebildiği için sayılar decimal karşılaştırılır.</summary>
+    private static object? KarsilastirmaDegeri(BaseEdit editor) => editor.EditValue switch
+    {
+        null or DBNull or "" => null,
+        int sayi => (decimal)sayi,
+        object deger => deger
+    };
 
     /// <summary>Kullanıcı hatalı alanın değerini değiştirince hata simgesi kalkar.</summary>
     private void DuzeltilinceHatayiKaldir(BaseEdit editor)

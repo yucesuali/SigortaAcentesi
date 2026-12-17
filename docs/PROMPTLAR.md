@@ -23,8 +23,8 @@ claude
 
 ```
 Proje kuralları dosyasını oku, özellikle "GitHub hesabı" bölümünü.
-1. `gh auth status` ile bu bilgisayarda hangi GitHub hesaplarının ekli olduğunu ve hangisinin aktif olduğunu
-   göster. Aktif hesap yucesuali değilse `gh auth switch -u yucesuali` ile geç. yucesuali ekli değilse dur ve
+1. `gh auth status` ile aktif GitHub hesabını göster. Aktif hesap yucesuali değilse
+   `gh auth switch -u yucesuali` ile geç. yucesuali ekli değilse dur ve
    bana `gh auth login` ile giriş yapmamı söyle; ben giriş yapınca devam et.
 2. Bu klasörde `git init` yap. Git kimliğini SADECE bu repo için ayarla (--global kullanma):
    user.name "Muhammed Ali Yücesu", user.email "250541065@firat.edu.tr". `git config user.name` ile doğrula.
