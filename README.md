@@ -112,7 +112,23 @@ Police   1 ── N  Hasar    (Cascade: poliçe silinince hasarları da silinir)
 Police   1 ── N  Taksit   (Cascade: poliçe silinince taksitleri de silinir)
 ```
 
-## Kurulum ve çalıştırma
+## Kurulum sihirbazı
+
+`installer/SigortaAcentesi.iss`, Inno Setup 6 ile Türkçe bir kurulum dosyası üretir. Paket .NET
+çalışma zamanını içerir, yönetici izni istemez. Sihirbaz kurulum klasörünü, isteğe bağlı Gemini API
+anahtarını ve masaüstü kısayolunu sorar; `appsettings.json` dosyasını kurulum klasörüne kendisi yazar.
+LocalDB kurulu değilse uyarı ve indirme bağlantısı gösterir. Kaldırma, program dosyalarını ve
+`appsettings.json`'u siler; LocalDB'deki veriler korunur.
+
+```
+dotnet publish src/SigortaAcentesi.UI/SigortaAcentesi.UI.csproj -c Release -r win-x64 --self-contained true -o installer/yayin
+ISCC.exe installer/SigortaAcentesi.iss
+```
+
+Çıktı `installer/cikti/` klasörüne yazılır ve depoya gönderilmez. Sihirbazın bütün ekranları
+[docs/kurulum](docs/kurulum) klasöründedir.
+
+## Kaynak koddan çalıştırma
 
 **Gerekenler:**
 

@@ -15,6 +15,10 @@ x86/
 packages/
 *.nupkg
 
+## Kurulum dosyası çıktıları (setup .exe depoya gönderilmez)
+installer/yayin/
+installer/cikti/
+
 ## Gizli bilgiler - ASLA commit edilmeyecek
 appsettings.json
 appsettings.*.json

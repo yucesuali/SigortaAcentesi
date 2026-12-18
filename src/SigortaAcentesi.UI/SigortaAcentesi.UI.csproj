@@ -24,6 +24,8 @@
     <None Include="..\..\appsettings.json" Condition="Exists('..\..\appsettings.json')">
       <Link>appsettings.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <!-- Gerçek API anahtarı yayın (publish) çıktısına ve kurulum dosyasına girmesin; kurulum sihirbazı kendi dosyasını yazar. -->
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
   </ItemGroup>
 
