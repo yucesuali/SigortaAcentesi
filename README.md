@@ -179,5 +179,4 @@ Tüm görüntüler [docs/ekranlar](docs/ekranlar) klasöründedir. Bütün forml
 
 ## Yapay zeka kullanımı
 
-Geliştirme sürecinde Claude Code yapay zeka asistanından yararlanılmıştır. Adım adım kullanılan
-istemler [docs/PROMPTLAR.md](docs/PROMPTLAR.md) dosyasındadır.
+Geliştirme sürecinde Claude Code yapay zeka asistanından yararlanılmıştır.
