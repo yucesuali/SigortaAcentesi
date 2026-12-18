@@ -156,6 +156,11 @@ ISCC.exe installer/SigortaAcentesi.iss
    LocalDB çalışmıyorsa uygulama `sqllocaldb start MSSQLLocalDB` ile başlatmayı dener.
    Olmazsa bu komutu terminalde siz çalıştırın.
 
+## Proje Raporu
+
+- [Proje raporu (PDF)](docs/rapor/SigortaAcentesi_Proje_Raporu.pdf)
+- [Proje raporu (Word)](docs/rapor/SigortaAcentesi_Proje_Raporu.docx)
+
 ## Ekran görüntüleri
 
 Tüm görüntüler [docs/ekranlar](docs/ekranlar) klasöründedir. Bütün formların açıklamalı listesi
