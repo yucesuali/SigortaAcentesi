@@ -158,7 +158,9 @@ ISCC.exe installer/SigortaAcentesi.iss
 
 ## Ekran görüntüleri
 
-Tüm görüntüler [docs/ekranlar](docs/ekranlar) klasöründedir.
+Tüm görüntüler [docs/ekranlar](docs/ekranlar) klasöründedir. Bütün formların açıklamalı listesi
+[docs/rapor-ekranlar/LISTE.md](docs/rapor-ekranlar/LISTE.md) dosyasında, örnek poliçe belgesi (PDF)
+[docs/ornek-ciktilar](docs/ornek-ciktilar) klasöründedir.
 
 | | |
 |---|---|
